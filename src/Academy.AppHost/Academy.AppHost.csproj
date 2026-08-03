@@ -1,0 +1,15 @@
+<Project Sdk="Aspire.AppHost.Sdk/13.4.6">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UserSecretsId>ede19433-e364-4490-9915-fd77fb431630</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.EntityFrameworkCore" />
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Academy.Api/Academy.Api.csproj" />
+    <ProjectReference Include="../Modules/Courses/Academy.Courses/Academy.Courses.csproj" IsAspireProjectResource="false" />
+  </ItemGroup>
+</Project>

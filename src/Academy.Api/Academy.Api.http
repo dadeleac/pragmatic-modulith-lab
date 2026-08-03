@@ -1,0 +1,21 @@
+@Academy.Api_HostAddress = http://localhost:5065
+
+GET {{Academy.Api_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+POST {{Academy.Api_HostAddress}}/api/courses
+Content-Type: application/json
+
+{
+  "code": "net-101",
+  "title": "Pragmatic Architecture"
+}
+
+###
+
+GET {{Academy.Api_HostAddress}}/api/courses?page=1&pageSize=20
+Accept: application/json
+
+###
