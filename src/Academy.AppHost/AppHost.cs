@@ -29,6 +29,16 @@ var coursesMigrations = api
     .WaitFor(academyDatabase)
     .RunDatabaseUpdateOnStart();
 
+var learnersMigrations = api
+    .AddEFMigrations(
+        "learners-migrations",
+        "Academy.Learners.Infrastructure.Persistence.LearnersDbContext")
+    .WithMigrationsProject("../Modules/Learners/Academy.Learners/Academy.Learners.csproj")
+    .WithReference(academyDatabase)
+    .WaitFor(academyDatabase)
+    .RunDatabaseUpdateOnStart();
+
 api.WaitForCompletion(coursesMigrations);
+api.WaitForCompletion(learnersMigrations);
 
 builder.Build().Run();

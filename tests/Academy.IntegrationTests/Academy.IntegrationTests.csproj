@@ -21,5 +21,6 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Academy.AppHost/Academy.AppHost.csproj" />
     <ProjectReference Include="../../src/Modules/Courses/Academy.Courses.Contracts/Academy.Courses.Contracts.csproj" />
+    <ProjectReference Include="../../src/Modules/Learners/Academy.Learners.Contracts/Academy.Learners.Contracts.csproj" />
   </ItemGroup>
 </Project>
