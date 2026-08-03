@@ -15,5 +15,7 @@
     <ProjectReference Include="../../src/Academy.Api/Academy.Api.csproj" />
     <ProjectReference Include="../../src/Modules/Courses/Academy.Courses/Academy.Courses.csproj" />
     <ProjectReference Include="../../src/Modules/Courses/Academy.Courses.Contracts/Academy.Courses.Contracts.csproj" />
+    <ProjectReference Include="../../src/Modules/Learners/Academy.Learners/Academy.Learners.csproj" />
+    <ProjectReference Include="../../src/Modules/Learners/Academy.Learners.Contracts/Academy.Learners.Contracts.csproj" />
   </ItemGroup>
 </Project>
