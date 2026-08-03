@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Academy.Api/Academy.Api.csproj" />
+    <Project Path="src/Academy.AppHost/Academy.AppHost.csproj" />
+    <Project Path="src/Academy.ServiceDefaults/Academy.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/" />
+  <Folder Name="/src/Modules/Courses/">
+    <Project Path="src/Modules/Courses/Academy.Courses.Contracts/Academy.Courses.Contracts.csproj" />
+    <Project Path="src/Modules/Courses/Academy.Courses/Academy.Courses.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Academy.ArchitectureTests/Academy.ArchitectureTests.csproj" />
+    <Project Path="tests/Academy.Courses.UnitTests/Academy.Courses.UnitTests.csproj" />
+    <Project Path="tests/Academy.IntegrationTests/Academy.IntegrationTests.csproj" />
+  </Folder>
+</Solution>

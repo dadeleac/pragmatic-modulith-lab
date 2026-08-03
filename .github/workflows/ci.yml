@@ -1,0 +1,54 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: true
+  TESTINGPLATFORM_TELEMETRY_OPTOUT: 1
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore local tools
+        run: dotnet tool restore
+
+      - name: Restore packages
+        run: dotnet restore Academy.slnx
+
+      - name: Verify formatting
+        run: dotnet format Academy.slnx --verify-no-changes --no-restore
+
+      - name: Build
+        run: dotnet build Academy.slnx -c Release --no-restore
+
+      - name: Test
+        run: dotnet test Academy.slnx -c Release --no-build
+
+      - name: Verify EF migration snapshot
+        run: >-
+          dotnet ef migrations has-pending-model-changes
+          --project src/Modules/Courses/Academy.Courses/Academy.Courses.csproj
+          --configuration Release
+          --no-build
