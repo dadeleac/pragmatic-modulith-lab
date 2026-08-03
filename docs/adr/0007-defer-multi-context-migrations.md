@@ -1,6 +1,6 @@
 # 0007 — Defer the multi-context migration decision
 
-- Status: Accepted for Lab 01
+- Status: Accepted through Lab 02
 - Date: 2026-08-03
 
 ## Context
@@ -11,17 +11,19 @@ Three database-context strategies are relevant to the larger laboratory:
 - one runtime context and migration history per module;
 - one runtime context per module plus a centralized migration context.
 
-Lab 01 has only `CoursesDbContext`. It cannot expose cross-context transaction coordination, centralized-model drift, or the operational cost of multiple migration histories.
+Lab 01 had only `CoursesDbContext`. Lab 02 adds `LearnersDbContext`, a separate schema, migration history, and Aspire migration resource. This makes the operational shape of decentralized migrations observable, but Courses and Learners remain independent: no use case reads or writes through both contexts.
+
+Two contexts alone still cannot expose transaction coordination, partial-commit failure, or the model-drift risk of a centralized migration context. Selecting a strategy now would move the decision earlier without adding the failure scenario that distinguishes the alternatives.
 
 ## Decision
 
-Do not select A, B, or C from a one-context baseline. Keep module-owned runtime migrations for Courses and revisit the choice when Enrollments introduces the first use case that writes through more than one module context.
+Keep module-owned runtime migrations and histories for Courses and Learners. Do not interpret this Lab 02 baseline as the final selection of A, B, or C. Revisit the choice when Enrollments introduces the first use case that writes through more than one module context.
 
 Build the alternatives in frozen `experiment/*` branches. Compare them with executable tests for atomicity, boundary enforcement, model drift, migration ordering, and deployment operation. Promote only one result to `main`.
 
 ## Consequences
 
-- Lab 01 makes no unsupported claim about multi-context atomicity.
+- Lab 02 demonstrates independent contexts and migration operation, not multi-context atomicity.
 - No transaction coordinator or centralized migration model is added prematurely.
 - The eventual decision will have a larger implementation cost but measurable evidence.
-- Documentation must distinguish the current single-context fact from the future experiment.
+- Documentation must distinguish the existence of two contexts from participation in one transaction.

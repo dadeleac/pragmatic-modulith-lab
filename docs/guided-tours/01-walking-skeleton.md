@@ -2,6 +2,8 @@
 
 This tour takes approximately 15 minutes. It starts with the running behavior and then follows one request through the code.
 
+It describes the exact `v0.1.0` baseline. On a later tag the topology may contain additional module resources; check out `v0.1.0` to reproduce the original graph unchanged.
+
 ## 1. Start the topology
 
 Make sure a Docker-compatible runtime is running, then execute:

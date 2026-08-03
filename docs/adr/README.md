@@ -9,3 +9,4 @@ ADRs capture the decision made by the current executable baseline. They are not 
 - [0005 — Introduce ports only at external boundaries](0005-ports-at-external-boundaries.md)
 - [0006 — Expose modules through Contracts and composition](0006-module-boundaries.md)
 - [0007 — Defer the multi-context migration decision](0007-defer-multi-context-migrations.md)
+- [0008 — Reuse structural rules only in architecture tests](0008-test-only-architecture-rule-reuse.md)

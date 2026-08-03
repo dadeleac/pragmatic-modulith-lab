@@ -2,6 +2,8 @@
 
 Este recorrido dura unos 15 minutos. Empieza por el comportamiento ejecutable y después sigue una petición por el código.
 
+Describe el baseline exacto de `v0.1.0`. En una etiqueta posterior pueden aparecer recursos de módulos adicionales; haz checkout de `v0.1.0` para reproducir el grafo original sin cambios.
+
 ## 1. Arrancar la topología
 
 Con un runtime compatible con Docker en ejecución:
