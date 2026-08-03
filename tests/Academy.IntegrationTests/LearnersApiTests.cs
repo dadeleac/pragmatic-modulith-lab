@@ -39,6 +39,28 @@ public sealed class LearnersApiTests(AcademyAppFixture fixture)
     }
 
     [Fact]
+    public async Task Register_validates_length_after_trimming()
+    {
+        var email = $"{new string('a', 64)}@{new string('b', 63)}.{new string('c', 63)}.{new string('d', 61)}";
+        var name = new string('n', 200);
+        Assert.Equal(254, email.Length);
+        Assert.Equal(200, name.Length);
+
+        var response = await fixture.ApiClient.PostAsJsonAsync(
+            "/api/learners",
+            new { email = $"  {email}  ", name = $"  {name}  " },
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        var registered = await response.Content.ReadFromJsonAsync<LearnerDto>(
+            TestContext.Current.CancellationToken);
+        Assert.NotNull(registered);
+        Assert.Equal(email, registered.Email);
+        Assert.Equal(name, registered.Name);
+    }
+
+    [Fact]
     public async Task Duplicate_normalized_email_returns_problem_details_conflict()
     {
         var email = UniqueEmail("duplicate");
