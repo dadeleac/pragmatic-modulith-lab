@@ -11,5 +11,6 @@
   <ItemGroup>
     <ProjectReference Include="../Academy.ServiceDefaults/Academy.ServiceDefaults.csproj" />
     <ProjectReference Include="../Modules/Courses/Academy.Courses/Academy.Courses.csproj" />
+    <ProjectReference Include="../Modules/Learners/Academy.Learners/Academy.Learners.csproj" />
   </ItemGroup>
 </Project>

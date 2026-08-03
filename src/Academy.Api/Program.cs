@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Academy.Api;
 using Academy.Courses;
+using Academy.Learners;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Scalar.AspNetCore;
@@ -20,6 +21,7 @@ builder.Services.AddProblemDetails(options =>
 builder.Services.AddOpenApi();
 var controllers = builder.Services.AddControllers();
 builder.AddCoursesModule(controllers);
+builder.AddLearnersModule(controllers);
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 builder.Services.Configure<ApiBehaviorOptions>(options =>

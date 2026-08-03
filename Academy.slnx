@@ -9,9 +9,14 @@
     <Project Path="src/Modules/Courses/Academy.Courses.Contracts/Academy.Courses.Contracts.csproj" />
     <Project Path="src/Modules/Courses/Academy.Courses/Academy.Courses.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Learners/">
+    <Project Path="src/Modules/Learners/Academy.Learners.Contracts/Academy.Learners.Contracts.csproj" />
+    <Project Path="src/Modules/Learners/Academy.Learners/Academy.Learners.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Academy.ArchitectureTests/Academy.ArchitectureTests.csproj" />
     <Project Path="tests/Academy.Courses.UnitTests/Academy.Courses.UnitTests.csproj" />
     <Project Path="tests/Academy.IntegrationTests/Academy.IntegrationTests.csproj" />
+    <Project Path="tests/Academy.Learners.UnitTests/Academy.Learners.UnitTests.csproj" />
   </Folder>
 </Solution>

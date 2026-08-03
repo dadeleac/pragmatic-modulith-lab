@@ -19,3 +19,18 @@ GET {{Academy.Api_HostAddress}}/api/courses?page=1&pageSize=20
 Accept: application/json
 
 ###
+
+POST {{Academy.Api_HostAddress}}/api/learners
+Content-Type: application/json
+
+{
+  "email": "Ada.Lovelace@Example.com",
+  "name": "Ada Lovelace"
+}
+
+###
+
+GET {{Academy.Api_HostAddress}}/api/learners?page=1&pageSize=20
+Accept: application/json
+
+###
