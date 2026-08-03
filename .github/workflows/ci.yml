@@ -4,12 +4,13 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -46,9 +47,16 @@ jobs:
       - name: Test
         run: dotnet test Academy.slnx -c Release --no-build
 
-      - name: Verify EF migration snapshot
+      - name: Verify Courses EF migration snapshot
         run: >-
           dotnet ef migrations has-pending-model-changes
           --project src/Modules/Courses/Academy.Courses/Academy.Courses.csproj
+          --configuration Release
+          --no-build
+
+      - name: Verify Learners EF migration snapshot
+        run: >-
+          dotnet ef migrations has-pending-model-changes
+          --project src/Modules/Learners/Academy.Learners/Academy.Learners.csproj
           --configuration Release
           --no-build

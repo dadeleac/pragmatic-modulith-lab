@@ -1,0 +1,91 @@
+name: Safe release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version in vMAJOR.MINOR.PATCH format
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: safe-release
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Validate release request
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Require main and a new semantic version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_REF: ${{ github.ref }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [[ "$RELEASE_REF" != "refs/heads/main" ]]; then
+            echo "Releases must be dispatched from main, not $RELEASE_REF."
+            exit 1
+          fi
+
+          if [[ ! "$VERSION" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Version must use vMAJOR.MINOR.PATCH format, for example v0.2.0."
+            exit 1
+          fi
+
+          if gh api --silent "repos/${GITHUB_REPOSITORY}/git/ref/tags/${VERSION}" >/dev/null 2>&1; then
+            echo "Tag $VERSION already exists."
+            exit 1
+          fi
+
+  verify:
+    name: Verify release commit
+    needs: preflight
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: Create tag and GitHub release
+    needs: [preflight, verify]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+
+    steps:
+      - name: Confirm main has not moved
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ github.sha }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          current_main_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq '.object.sha')"
+
+          if [[ "$current_main_sha" != "$RELEASE_SHA" ]]; then
+            echo "main moved from $RELEASE_SHA to $current_main_sha while the release was being verified."
+            echo "Run the workflow again to validate the new commit."
+            exit 1
+          fi
+
+          if gh api --silent "repos/${GITHUB_REPOSITORY}/git/ref/tags/${VERSION}" >/dev/null 2>&1; then
+            echo "Tag $VERSION was created while the release was being verified."
+            exit 1
+          fi
+
+      - name: Create tag and GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_SHA: ${{ github.sha }}
+          VERSION: ${{ inputs.version }}
+        run: >-
+          gh release create "$VERSION"
+          --target "$RELEASE_SHA"
+          --title "$VERSION"
+          --generate-notes
