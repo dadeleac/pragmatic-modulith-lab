@@ -22,20 +22,21 @@ public sealed partial class DispatchEnrollmentNotificationsUseCase(
         foreach (var pending in messages)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            NotificationDeliveryOutcome outcome;
             try
             {
-                var outcome = await notifications.DeliverAsync(
+                outcome = await notifications.DeliverAsync(
                     pending.Message,
                     cancellationToken);
-                await outbox.MarkProcessedAsync(
-                    pending.Message.MessageId,
-                    timeProvider.GetUtcNow(),
-                    cancellationToken);
-                LogDeliveryCompleted(
-                    logger,
-                    pending.Message.MessageId,
-                    pending.Message.EnrollmentId,
-                    outcome);
+                switch (outcome)
+                {
+                    case NotificationDeliveryOutcome.Delivered:
+                    case NotificationDeliveryOutcome.AlreadyDelivered:
+                        break;
+                    default:
+                        throw new InvalidOperationException(
+                            $"Unsupported notification delivery outcome: {outcome}.");
+                }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -58,7 +59,18 @@ public sealed partial class DispatchEnrollmentNotificationsUseCase(
                     nextAttemptAtUtc,
                     exception.GetType().Name,
                     cancellationToken);
+                continue;
             }
+
+            await outbox.MarkProcessedAsync(
+                pending.Message.MessageId,
+                timeProvider.GetUtcNow(),
+                cancellationToken);
+            LogDeliveryCompleted(
+                logger,
+                pending.Message.MessageId,
+                pending.Message.EnrollmentId,
+                outcome);
         }
 
         return messages.Count;

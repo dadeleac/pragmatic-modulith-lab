@@ -65,6 +65,42 @@ public sealed class DispatchEnrollmentNotificationsUseCaseTests
         Assert.Empty(outbox.Failures);
     }
 
+    [Fact]
+    public async Task Execute_schedules_retry_for_an_unknown_delivery_outcome()
+    {
+        var pending = CreatePending();
+        var outbox = new FakeOutbox(pending);
+        var notifications = new FakeNotifications([(NotificationDeliveryOutcome)int.MaxValue]);
+        var useCase = CreateUseCase(outbox, notifications);
+
+        await useCase.ExecuteAsync(TestContext.Current.CancellationToken);
+
+        Assert.Empty(outbox.Processed);
+        var failure = Assert.Single(outbox.Failures);
+        Assert.Equal(pending.Message.MessageId, failure.MessageId);
+        Assert.Equal(1, failure.AttemptCount);
+        Assert.Equal(nameof(InvalidOperationException), failure.ErrorType);
+    }
+
+    [Fact]
+    public async Task Execute_propagates_acknowledgement_failure_without_marking_delivery_failed()
+    {
+        var pending = CreatePending();
+        var outbox = new FakeOutbox(pending)
+        {
+            MarkProcessedException = new InvalidOperationException("Acknowledgement unavailable.")
+        };
+        var notifications = new FakeNotifications([NotificationDeliveryOutcome.Delivered]);
+        var useCase = CreateUseCase(outbox, notifications);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            useCase.ExecuteAsync(TestContext.Current.CancellationToken));
+
+        Assert.Equal([pending.Message.MessageId], outbox.ProcessAttempts);
+        Assert.Empty(outbox.Processed);
+        Assert.Empty(outbox.Failures);
+    }
+
     private static DispatchEnrollmentNotificationsUseCase CreateUseCase(
         FakeOutbox outbox,
         FakeNotifications notifications) =>
@@ -93,7 +129,9 @@ public sealed class DispatchEnrollmentNotificationsUseCaseTests
         : IEnrollmentNotificationOutbox
     {
         public List<Guid> Processed { get; } = [];
+        public List<Guid> ProcessAttempts { get; } = [];
         public List<Failure> Failures { get; } = [];
+        public Exception? MarkProcessedException { get; init; }
 
         public Task<IReadOnlyList<PendingEnrollmentNotification>> GetPendingAsync(
             int batchSize,
@@ -106,6 +144,12 @@ public sealed class DispatchEnrollmentNotificationsUseCaseTests
             DateTimeOffset processedAtUtc,
             CancellationToken cancellationToken)
         {
+            ProcessAttempts.Add(messageId);
+            if (MarkProcessedException is not null)
+            {
+                throw MarkProcessedException;
+            }
+
             Processed.Add(messageId);
             return Task.CompletedTask;
         }

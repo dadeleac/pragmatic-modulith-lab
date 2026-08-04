@@ -13,5 +13,6 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Modules/Enrollments/Academy.Enrollments.Application/Academy.Enrollments.Application.csproj" />
     <ProjectReference Include="../../src/Modules/Enrollments/Academy.Enrollments.Domain/Academy.Enrollments.Domain.csproj" />
+    <ProjectReference Include="../../src/Modules/Enrollments/Academy.Enrollments.Infrastructure/Academy.Enrollments.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

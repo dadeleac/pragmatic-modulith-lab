@@ -32,6 +32,13 @@ public partial class InitialNotifications : Migration
             });
 
         migrationBuilder.CreateIndex(
+            name: "ux_notifications_enrollment_id",
+            schema: "notifications",
+            table: "notifications",
+            column: "enrollment_id",
+            unique: true);
+
+        migrationBuilder.CreateIndex(
             name: "ux_notifications_source_message_id",
             schema: "notifications",
             table: "notifications",

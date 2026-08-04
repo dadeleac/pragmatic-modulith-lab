@@ -17,8 +17,8 @@ internal sealed class EnrollmentNotificationOutboxMessage
         EnrollmentId = enrollmentId;
         LearnerId = learnerId;
         CourseId = courseId;
-        EnrolledAtUtc = enrolledAtUtc;
-        NextAttemptAtUtc = enrolledAtUtc;
+        EnrolledAtUtc = NormalizeTimestamp(enrolledAtUtc);
+        NextAttemptAtUtc = EnrolledAtUtc;
     }
 
     public Guid MessageId { get; private set; }

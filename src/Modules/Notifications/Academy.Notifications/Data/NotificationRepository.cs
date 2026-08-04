@@ -15,14 +15,19 @@ public sealed class NotificationRepository(NotificationsDbContext dbContext)
             return true;
         }
         catch (DbUpdateException exception)
-            when (exception.InnerException is PostgresException
-            {
-                SqlState: PostgresErrorCodes.UniqueViolation,
-                ConstraintName: NotificationsDbContext.SourceMessageUniqueIndexName
-            })
         {
             dbContext.Entry(notification).State = EntityState.Detached;
-            return false;
+            if (exception.InnerException is PostgresException
+                {
+                    SqlState: PostgresErrorCodes.UniqueViolation,
+                    ConstraintName: NotificationsDbContext.SourceMessageUniqueIndexName
+                        or NotificationsDbContext.EnrollmentUniqueIndexName
+                })
+            {
+                return false;
+            }
+
+            throw;
         }
     }
 

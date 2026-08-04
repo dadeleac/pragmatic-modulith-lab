@@ -12,7 +12,7 @@ public sealed class NotificationService(
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(message);
-        var createdAtUtc = NormalizeTimestamp(timeProvider.GetUtcNow());
+        var createdAtUtc = timeProvider.GetUtcNow();
         var notification = new Notification(
             Guid.CreateVersion7(createdAtUtc),
             message.MessageId,
@@ -32,9 +32,4 @@ public sealed class NotificationService(
         await repository.FindByEnrollmentAsync(enrollmentId, cancellationToken)
         ?? throw new NotificationNotFoundException(enrollmentId);
 
-    private static DateTimeOffset NormalizeTimestamp(DateTimeOffset timestamp)
-    {
-        var utcTimestamp = timestamp.ToUniversalTime();
-        return utcTimestamp.AddTicks(-(utcTimestamp.Ticks % TimeSpan.TicksPerMicrosecond));
-    }
 }

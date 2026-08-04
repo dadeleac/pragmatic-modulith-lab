@@ -19,7 +19,7 @@ public sealed class Notification
         EnrollmentId = enrollmentId;
         LearnerId = learnerId;
         CourseId = courseId;
-        CreatedAtUtc = createdAtUtc;
+        CreatedAtUtc = NormalizeTimestamp(createdAtUtc);
     }
 
     public Guid Id { get; private set; }
@@ -28,4 +28,10 @@ public sealed class Notification
     public Guid LearnerId { get; private set; }
     public Guid CourseId { get; private set; }
     public DateTimeOffset CreatedAtUtc { get; private set; }
+
+    private static DateTimeOffset NormalizeTimestamp(DateTimeOffset timestamp)
+    {
+        var utcTimestamp = timestamp.ToUniversalTime();
+        return utcTimestamp.AddTicks(-(utcTimestamp.Ticks % TimeSpan.TicksPerMicrosecond));
+    }
 }

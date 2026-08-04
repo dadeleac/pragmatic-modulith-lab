@@ -8,13 +8,12 @@ namespace Academy.Enrollments.Infrastructure;
 internal sealed partial class EnrollmentNotificationDispatcherService(
     IServiceScopeFactory scopeFactory,
     TimeProvider timeProvider,
+    EnrollmentNotificationDispatcherOptions options,
     ILogger<EnrollmentNotificationDispatcherService> logger) : BackgroundService
 {
-    private static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(250);
-
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var timer = new PeriodicTimer(Interval, timeProvider);
+        using var timer = new PeriodicTimer(options.PollingInterval, timeProvider);
         while (!stoppingToken.IsCancellationRequested)
         {
             try

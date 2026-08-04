@@ -20,6 +20,15 @@ var api = builder.AddProject<Projects.Academy_Api>("api", launchProfileName: "ht
     .WaitFor(academyDatabase)
     .WithHttpHealthCheck("/health");
 
+var notificationPollingInterval = builder.Configuration[
+    "NotificationDispatcherPollingInterval"];
+if (!string.IsNullOrWhiteSpace(notificationPollingInterval))
+{
+    api.WithEnvironment(
+        "Enrollments__NotificationDispatcher__PollingInterval",
+        notificationPollingInterval);
+}
+
 var coursesMigrations = api
     .AddEFMigrations(
         "courses-migrations",
