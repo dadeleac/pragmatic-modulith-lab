@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Academy.Api/Academy.Api.csproj" />
     <Project Path="src/Academy.AppHost/Academy.AppHost.csproj" />
+    <Project Path="src/Academy.Database/Academy.Database.csproj" />
     <Project Path="src/Academy.ServiceDefaults/Academy.ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/src/Modules/" />
@@ -13,10 +14,19 @@
     <Project Path="src/Modules/Learners/Academy.Learners.Contracts/Academy.Learners.Contracts.csproj" />
     <Project Path="src/Modules/Learners/Academy.Learners/Academy.Learners.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Enrollments/">
+    <Project Path="src/Modules/Enrollments/Academy.Enrollments.Contracts/Academy.Enrollments.Contracts.csproj" />
+    <Project Path="src/Modules/Enrollments/Academy.Enrollments.Domain/Academy.Enrollments.Domain.csproj" />
+    <Project Path="src/Modules/Enrollments/Academy.Enrollments.Application/Academy.Enrollments.Application.csproj" />
+    <Project Path="src/Modules/Enrollments/Academy.Enrollments.Infrastructure/Academy.Enrollments.Infrastructure.csproj" />
+    <Project Path="src/Modules/Enrollments/Academy.Enrollments.Presentation/Academy.Enrollments.Presentation.csproj" />
+    <Project Path="src/Modules/Enrollments/Academy.Enrollments/Academy.Enrollments.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Academy.ArchitectureTests/Academy.ArchitectureTests.csproj" />
     <Project Path="tests/Academy.Courses.UnitTests/Academy.Courses.UnitTests.csproj" />
     <Project Path="tests/Academy.IntegrationTests/Academy.IntegrationTests.csproj" />
+    <Project Path="tests/Academy.Enrollments.UnitTests/Academy.Enrollments.UnitTests.csproj" />
     <Project Path="tests/Academy.Learners.UnitTests/Academy.Learners.UnitTests.csproj" />
   </Folder>
 </Solution>

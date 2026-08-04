@@ -22,19 +22,9 @@ Aspire models migration execution as a resource. That resource waits for the `ac
 
 The first-class Aspire EF migration integration is currently a preview package. Stable Aspire 13.4.6 remains in use elsewhere, and the preview dependency is accepted locally because making migration ordering observable is part of this lab. It must be reassessed before treating the mechanism as a deployment strategy.
 
-## Deferred alternatives
-
-When a second runtime context participates, implement and compare:
-
-- **A:** one runtime and migration DbContext;
-- **B:** one runtime context and migration history per module;
-- **C:** runtime context per module plus one centralized migration context.
-
-The alternatives should live in frozen experiment branches. Tests must cover boundary enforcement, model drift, transaction behavior, and operational migration steps before selecting a new baseline.
-
 ## Consequences
 
 - Lab 01 uses EF's native single-context transaction and no custom Unit of Work.
 - Runtime model and migration snapshot cannot drift between different context types yet.
 - The schema can be created before the API begins accepting traffic.
-- This decision provides no evidence about multi-context atomicity or centralized migration ownership; claiming otherwise would be premature.
+- This decision provides no evidence about multi-context atomicity; Lab 01 has only one context.

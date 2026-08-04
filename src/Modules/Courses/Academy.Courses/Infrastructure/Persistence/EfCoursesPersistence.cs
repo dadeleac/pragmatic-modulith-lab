@@ -1,18 +1,33 @@
 using Academy.Courses.Application.CreateCourse;
 using Academy.Courses.Application.GetCourseById;
 using Academy.Courses.Application.ListCourses;
+using Academy.Courses.Application.ReserveCourseSeat;
 using Academy.Courses.Contracts;
 using Academy.Courses.Domain;
+using Academy.Database;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace Academy.Courses.Infrastructure.Persistence;
 
-internal sealed class EfCoursesPersistence(CoursesDbContext dbContext) :
+internal sealed class EfCoursesPersistence :
     ICreateCoursePersistence,
     IGetCourseByIdReader,
-    IListCoursesReader
+    IListCoursesReader,
+    IReserveCourseSeatPersistence
 {
+    private readonly DatabaseSession databaseSession;
+
+    public EfCoursesPersistence(
+        CoursesDbContext dbContext,
+        DatabaseSession databaseSession)
+    {
+        this.dbContext = dbContext;
+        this.databaseSession = databaseSession;
+    }
+
+    private readonly CoursesDbContext dbContext;
+
     public async Task<bool> TryAddAsync(
         Course course,
         CancellationToken cancellationToken)
@@ -47,6 +62,8 @@ internal sealed class EfCoursesPersistence(CoursesDbContext dbContext) :
                 course.Id,
                 course.Code,
                 course.Title,
+                course.Capacity,
+                course.AvailableSeats,
                 course.CreatedAtUtc))
             .SingleOrDefaultAsync(cancellationToken);
     }
@@ -68,9 +85,39 @@ internal sealed class EfCoursesPersistence(CoursesDbContext dbContext) :
                 course.Id,
                 course.Code,
                 course.Title,
+                course.Capacity,
+                course.AvailableSeats,
                 course.CreatedAtUtc))
             .ToListAsync(cancellationToken);
 
         return new CoursePage(items, page, pageSize, totalCount);
+    }
+
+    public async Task<ReserveCourseSeatOutcome> ReserveAsync(
+        Guid courseId,
+        CancellationToken cancellationToken)
+    {
+        await databaseSession.EnlistAsync(dbContext, cancellationToken);
+
+        var updated = await dbContext.Courses
+            .Where(course => course.Id == courseId && course.AvailableSeats > 0)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(
+                    course => course.AvailableSeats,
+                    course => course.AvailableSeats - 1),
+                cancellationToken);
+
+        if (updated == 1)
+        {
+            return ReserveCourseSeatOutcome.Reserved;
+        }
+
+        var exists = await dbContext.Courses
+            .AsNoTracking()
+            .AnyAsync(course => course.Id == courseId, cancellationToken);
+
+        return exists
+            ? ReserveCourseSeatOutcome.CourseFull
+            : ReserveCourseSeatOutcome.CourseNotFound;
     }
 }

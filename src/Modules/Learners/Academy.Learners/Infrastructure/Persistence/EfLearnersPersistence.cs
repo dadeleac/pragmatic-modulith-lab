@@ -1,3 +1,5 @@
+using Academy.Database;
+using Academy.Learners.Application.Directory;
 using Academy.Learners.Application.GetLearnerById;
 using Academy.Learners.Application.ListLearners;
 using Academy.Learners.Application.RegisterLearner;
@@ -8,11 +10,23 @@ using Npgsql;
 
 namespace Academy.Learners.Infrastructure.Persistence;
 
-internal sealed class EfLearnersPersistence(LearnersDbContext dbContext) :
+internal sealed class EfLearnersPersistence :
     IRegisterLearnerPersistence,
     IGetLearnerByIdReader,
-    IListLearnersReader
+    IListLearnersReader,
+    ILearnerExistencePersistence
 {
+    private readonly DatabaseSession databaseSession;
+
+    public EfLearnersPersistence(
+        LearnersDbContext dbContext,
+        DatabaseSession databaseSession)
+    {
+        this.dbContext = dbContext;
+        this.databaseSession = databaseSession;
+    }
+
+    private readonly LearnersDbContext dbContext;
     public async Task<bool> TryAddAsync(
         Learner learner,
         CancellationToken cancellationToken)
@@ -72,5 +86,15 @@ internal sealed class EfLearnersPersistence(LearnersDbContext dbContext) :
             .ToListAsync(cancellationToken);
 
         return new LearnerPage(items, page, pageSize, totalCount);
+    }
+
+    public async Task<bool> ExistsAsync(
+        Guid learnerId,
+        CancellationToken cancellationToken)
+    {
+        await databaseSession.EnlistAsync(dbContext, cancellationToken);
+        return await dbContext.Learners
+            .AsNoTracking()
+            .AnyAsync(learner => learner.Id == learnerId, cancellationToken);
     }
 }

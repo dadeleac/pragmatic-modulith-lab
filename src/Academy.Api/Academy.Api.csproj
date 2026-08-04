@@ -10,7 +10,9 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Academy.ServiceDefaults/Academy.ServiceDefaults.csproj" />
+    <ProjectReference Include="../Academy.Database/Academy.Database.csproj" />
     <ProjectReference Include="../Modules/Courses/Academy.Courses/Academy.Courses.csproj" />
     <ProjectReference Include="../Modules/Learners/Academy.Learners/Academy.Learners.csproj" />
+    <ProjectReference Include="../Modules/Enrollments/Academy.Enrollments/Academy.Enrollments.csproj" />
   </ItemGroup>
 </Project>

@@ -59,3 +59,10 @@ jobs:
           --project src/Modules/Learners/Academy.Learners/Academy.Learners.csproj
           --configuration Release
           --no-build
+
+      - name: Verify Enrollments EF migration snapshot
+        run: >-
+          dotnet ef migrations has-pending-model-changes
+          --project src/Modules/Enrollments/Academy.Enrollments.Infrastructure/Academy.Enrollments.Infrastructure.csproj
+          --configuration Release
+          --no-build

@@ -10,11 +10,13 @@ public sealed class CourseTests
         var id = Guid.CreateVersion7();
         var createdAt = new DateTimeOffset(2026, 8, 3, 9, 30, 0, TimeSpan.FromHours(2));
 
-        var course = Course.Create(id, "  net-101  ", "  Pragmatic architecture  ", createdAt);
+        var course = Course.Create(id, "  net-101  ", "  Pragmatic architecture  ", 30, createdAt);
 
         Assert.Equal(id, course.Id);
         Assert.Equal("NET-101", course.Code);
         Assert.Equal("Pragmatic architecture", course.Title);
+        Assert.Equal(30, course.Capacity);
+        Assert.Equal(30, course.AvailableSeats);
         Assert.Equal(createdAt.ToUniversalTime(), course.CreatedAtUtc);
     }
 
@@ -30,7 +32,7 @@ public sealed class CourseTests
             0,
             TimeSpan.FromHours(2)).AddTicks(7);
 
-        var course = Course.Create(Guid.CreateVersion7(), "net-101", "A valid title", createdAt);
+        var course = Course.Create(Guid.CreateVersion7(), "net-101", "A valid title", 30, createdAt);
 
         Assert.Equal(createdAt.ToUniversalTime().AddTicks(-7), course.CreatedAtUtc);
     }
@@ -45,13 +47,22 @@ public sealed class CourseTests
     public void Create_rejects_invalid_values(string? code, string? title)
     {
         Assert.Throws<CourseValidationException>(() =>
-            Course.Create(Guid.CreateVersion7(), code, title, DateTimeOffset.UtcNow));
+            Course.Create(Guid.CreateVersion7(), code, title, 30, DateTimeOffset.UtcNow));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Create_rejects_non_positive_capacity(int capacity)
+    {
+        Assert.Throws<CourseValidationException>(() =>
+            Course.Create(Guid.CreateVersion7(), "NET-101", "A valid title", capacity, DateTimeOffset.UtcNow));
     }
 
     [Fact]
     public void Create_rejects_an_empty_identifier()
     {
         Assert.Throws<CourseValidationException>(() =>
-            Course.Create(Guid.Empty, "NET-101", "A valid title", DateTimeOffset.UtcNow));
+            Course.Create(Guid.Empty, "NET-101", "A valid title", 30, DateTimeOffset.UtcNow));
     }
 }

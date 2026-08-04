@@ -24,6 +24,18 @@ public sealed class AcademyAppFixture : IAsyncLifetime
 
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
         await application.StartAsync(timeout.Token);
+        await application.ResourceNotifications.WaitForResourceAsync(
+            "courses-migrations",
+            KnownResourceStates.Finished,
+            timeout.Token);
+        await application.ResourceNotifications.WaitForResourceAsync(
+            "learners-migrations",
+            KnownResourceStates.Finished,
+            timeout.Token);
+        await application.ResourceNotifications.WaitForResourceAsync(
+            "enrollments-migrations",
+            KnownResourceStates.Finished,
+            timeout.Token);
         await application.ResourceNotifications.WaitForResourceHealthyAsync(
             "api",
             timeout.Token);

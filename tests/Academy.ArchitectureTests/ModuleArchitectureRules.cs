@@ -1,5 +1,6 @@
 using Academy.Courses.Contracts;
 using Academy.Courses.Domain;
+using Academy.Database;
 using Academy.Learners.Contracts;
 using Academy.Learners.Domain;
 using ArchUnitNET.Domain;
@@ -27,7 +28,8 @@ internal sealed class ModuleArchitectureRules(
             typeof(global::Program).Assembly,
             typeof(DbContext).Assembly,
             typeof(ControllerBase).Assembly,
-            typeof(NpgsqlConnection).Assembly)
+            typeof(NpgsqlConnection).Assembly,
+            typeof(DatabaseSession).Assembly)
         .Build();
 
     private readonly IObjectProvider<IType> domain = Types().That()
@@ -65,6 +67,10 @@ internal sealed class ModuleArchitectureRules(
         .ResideInAssembly(typeof(NpgsqlConnection).Assembly.GetName().Name!)
         .As("Npgsql");
 
+    private static readonly IObjectProvider<IType> SharedDatabase = Types().That()
+        .ResideInAssembly(typeof(DatabaseSession).Assembly.GetName().Name!)
+        .As("Academy.Database");
+
     public void AssertDomainDoesNotDependOnOuterLayers()
     {
         Types().That().Are(domain).Should().NotDependOnAny(application)
@@ -88,16 +94,19 @@ internal sealed class ModuleArchitectureRules(
         Types().That().Are(domain).Should().NotDependOnAny(EntityFrameworkCore)
             .AndShould().NotDependOnAny(AspNetCore)
             .AndShould().NotDependOnAny(PostgreSql)
+            .AndShould().NotDependOnAny(SharedDatabase)
             .Check(Architecture);
 
         Types().That().Are(application).Should().NotDependOnAny(EntityFrameworkCore)
             .AndShould().NotDependOnAny(AspNetCore)
             .AndShould().NotDependOnAny(PostgreSql)
+            .AndShould().NotDependOnAny(SharedDatabase)
             .Check(Architecture);
 
         Types().That().Are(contracts).Should().NotDependOnAny(EntityFrameworkCore)
             .AndShould().NotDependOnAny(AspNetCore)
             .AndShould().NotDependOnAny(PostgreSql)
+            .AndShould().NotDependOnAny(SharedDatabase)
             .WithoutRequiringPositiveResults()
             .Check(Architecture);
     }
@@ -106,6 +115,13 @@ internal sealed class ModuleArchitectureRules(
     {
         Types().That().Are(infrastructure).Should().NotDependOnAny(presentation)
             .And(Types().That().Are(presentation).Should().NotDependOnAny(infrastructure))
+            .Check(Architecture);
+    }
+
+    public void AssertAcademyDatabaseIsOnlyUsedByInfrastructure()
+    {
+        Types().That().Are(presentation).Should().NotDependOnAny(SharedDatabase)
+            .WithoutRequiringPositiveResults()
             .Check(Architecture);
     }
 

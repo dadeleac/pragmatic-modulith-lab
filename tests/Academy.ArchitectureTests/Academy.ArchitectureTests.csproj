@@ -17,5 +17,12 @@
     <ProjectReference Include="../../src/Modules/Courses/Academy.Courses.Contracts/Academy.Courses.Contracts.csproj" />
     <ProjectReference Include="../../src/Modules/Learners/Academy.Learners/Academy.Learners.csproj" />
     <ProjectReference Include="../../src/Modules/Learners/Academy.Learners.Contracts/Academy.Learners.Contracts.csproj" />
+    <ProjectReference Include="../../src/Modules/Enrollments/Academy.Enrollments.Contracts/Academy.Enrollments.Contracts.csproj" />
+    <ProjectReference Include="../../src/Modules/Enrollments/Academy.Enrollments.Domain/Academy.Enrollments.Domain.csproj" />
+    <ProjectReference Include="../../src/Modules/Enrollments/Academy.Enrollments.Application/Academy.Enrollments.Application.csproj" />
+    <ProjectReference Include="../../src/Modules/Enrollments/Academy.Enrollments.Infrastructure/Academy.Enrollments.Infrastructure.csproj" />
+    <ProjectReference Include="../../src/Modules/Enrollments/Academy.Enrollments.Presentation/Academy.Enrollments.Presentation.csproj" />
+    <ProjectReference Include="../../src/Modules/Enrollments/Academy.Enrollments/Academy.Enrollments.csproj" />
+    <ProjectReference Include="../../src/Academy.Database/Academy.Database.csproj" />
   </ItemGroup>
 </Project>

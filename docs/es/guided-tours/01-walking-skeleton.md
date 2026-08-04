@@ -25,7 +25,7 @@ Abre la URL del dashboard de Aspire mostrada en la terminal. Deberías encontrar
 - `courses-migrations`;
 - `api`.
 
-La API espera a que termine `courses-migrations`, y las migraciones esperan a la base de datos. El orden forma parte del modelo observable.
+La API espera a que termine `courses-migrations`, y el recurso de migración espera a la base de datos.
 
 ## 2. Crear el primer dato desde Scalar
 
@@ -36,7 +36,8 @@ Ejecuta `POST /api/courses`:
 ```json
 {
   "code": "net-101",
-  "title": "Arquitectura pragmática"
+  "title": "Arquitectura pragmática",
+  "capacity": 30
 }
 ```
 
@@ -114,4 +115,4 @@ La regla correspondiente debe fallar. Deshaz el experimento después.
 - ¿Qué pertenece al middleware HTTP y qué debe envolver el comportamiento de Application?
 - ¿El puerto representa una frontera tecnológica o solo facilita un mock?
 - ¿Qué fallos nuevos aparecen cuando un caso de uso participa en dos DbContexts?
-- ¿Qué alternativa de migraciones solo puede evaluarse cuando exista ese segundo contexto?
+- ¿Qué preocupaciones de migración solo se hacen visibles cuando exista ese segundo contexto?

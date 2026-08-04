@@ -29,6 +29,14 @@ namespace Academy.Courses.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<int>("AvailableSeats")
+                        .HasColumnType("integer")
+                        .HasColumnName("available_seats");
+
+                    b.Property<int>("Capacity")
+                        .HasColumnType("integer")
+                        .HasColumnName("capacity");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -52,7 +60,14 @@ namespace Academy.Courses.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_courses_code");
 
-                    b.ToTable("courses", "courses");
+                    b.ToTable("courses", "courses", t =>
+                        {
+                            t.HasCheckConstraint("ck_courses_available_seats_non_negative", "available_seats >= 0");
+
+                            t.HasCheckConstraint("ck_courses_available_seats_within_capacity", "available_seats <= capacity");
+
+                            t.HasCheckConstraint("ck_courses_capacity_positive", "capacity > 0");
+                        });
                 });
 #pragma warning restore 612, 618
         }

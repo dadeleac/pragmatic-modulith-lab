@@ -1,5 +1,6 @@
 using Academy.Courses.Contracts;
 using Academy.Courses.Domain;
+using Academy.Learners.Application.Directory;
 using Academy.Learners.Application.GetLearnerById;
 using Academy.Learners.Application.ListLearners;
 using Academy.Learners.Application.RegisterLearner;
@@ -32,6 +33,10 @@ public sealed class LearnersArchitectureTests
         Module.AssertInfrastructureAndPresentationAreIndependentAdapters();
 
     [Fact]
+    public void Academy_database_is_used_only_by_infrastructure() =>
+        Module.AssertAcademyDatabaseIsOnlyUsedByInfrastructure();
+
+    [Fact]
     public void Contracts_do_not_depend_on_the_module_implementation() =>
         Module.AssertContractsDoNotDependOnImplementation();
 
@@ -48,7 +53,8 @@ public sealed class LearnersArchitectureTests
         Module.AssertPersistencePortsAreOwnedAndImplemented(
             typeof(IRegisterLearnerPersistence),
             typeof(IGetLearnerByIdReader),
-            typeof(IListLearnersReader));
+            typeof(IListLearnersReader),
+            typeof(ILearnerExistencePersistence));
 
     [Fact]
     public void Module_does_not_depend_on_courses() =>

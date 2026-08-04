@@ -12,5 +12,6 @@
     <ProjectReference Include="../Academy.Api/Academy.Api.csproj" />
     <ProjectReference Include="../Modules/Courses/Academy.Courses/Academy.Courses.csproj" IsAspireProjectResource="false" />
     <ProjectReference Include="../Modules/Learners/Academy.Learners/Academy.Learners.csproj" IsAspireProjectResource="false" />
+    <ProjectReference Include="../Modules/Enrollments/Academy.Enrollments.Infrastructure/Academy.Enrollments.Infrastructure.csproj" IsAspireProjectResource="false" />
   </ItemGroup>
 </Project>

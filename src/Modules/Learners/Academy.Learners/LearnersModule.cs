@@ -1,6 +1,8 @@
+using Academy.Learners.Application.Directory;
 using Academy.Learners.Application.GetLearnerById;
 using Academy.Learners.Application.ListLearners;
 using Academy.Learners.Application.RegisterLearner;
+using Academy.Learners.Contracts;
 using Academy.Learners.Infrastructure.Persistence;
 using Academy.Learners.Presentation;
 using Microsoft.EntityFrameworkCore;
@@ -16,12 +18,14 @@ public static class LearnersModule
         this IHostApplicationBuilder builder,
         IMvcBuilder mvc)
     {
-        builder.AddNpgsqlDbContext<LearnersDbContext>(
-            LearnersDbContext.ConnectionStringName,
-            configureDbContextOptions: options => options.UseNpgsql(
+        builder.Services.AddDbContext<LearnersDbContext>((services, options) =>
+            options.UseNpgsql(
+                services.GetRequiredService<Npgsql.NpgsqlConnection>(),
                 npgsql => npgsql.MigrationsHistoryTable(
                     LearnersDbContext.MigrationsHistoryTableName,
                     LearnersDbContext.SchemaName)));
+        builder.EnrichNpgsqlDbContext<LearnersDbContext>(settings =>
+            settings.DisableRetry = true);
 
         builder.Services.TryAddSingleton(TimeProvider.System);
 
@@ -32,6 +36,9 @@ public static class LearnersModule
             services.GetRequiredService<EfLearnersPersistence>());
         builder.Services.AddScoped<IListLearnersReader>(services =>
             services.GetRequiredService<EfLearnersPersistence>());
+        builder.Services.AddScoped<ILearnerExistencePersistence>(services =>
+            services.GetRequiredService<EfLearnersPersistence>());
+        builder.Services.AddScoped<ILearnerDirectory, LearnerDirectory>();
 
         builder.Services.AddScoped<RegisterLearnerUseCase>();
         builder.Services.AddScoped<GetLearnerByIdUseCase>();
@@ -41,4 +48,5 @@ public static class LearnersModule
         mvc.AddApplicationPart(typeof(LearnersModule).Assembly);
         return builder;
     }
+
 }
