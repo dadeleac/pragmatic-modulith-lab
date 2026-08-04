@@ -15,3 +15,5 @@ ADRs capture the decision made by the current executable baseline. They are not 
 - [0011 — Use a simple n-layer architecture for Notifications](0011-use-simple-n-layer-notifications.md)
 - [0012 — Use a typed transactional outbox for enrollment notifications](0012-use-typed-enrollment-notification-outbox.md)
 - [0013 — Make notification delivery idempotent](0013-make-notification-delivery-idempotent.md)
+- [0014 — Separate informational cross-schema reads from write decisions](0014-separate-informational-cross-schema-reads-from-write-decisions.md)
+- [0015 — Use an EF read context as the cross-schema baseline](0015-use-an-ef-read-context-as-the-cross-schema-baseline.md)

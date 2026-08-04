@@ -1,6 +1,6 @@
 # 0009 — Keep storage and layering owned by each module
 
-- Status: Accepted for Lab 03
+- Status: Accepted for Lab 03; clarified for Lab 05
 - Date: 2026-08-04
 
 ## Context
@@ -21,6 +21,8 @@ Enrollments uses one project for each layer plus Contracts and a bootstrap proje
 - `Academy.Enrollments` for composition.
 
 Cross-module behavior uses Contracts. No foreign keys cross the `courses`, `learners`, and `enrollments` schemas. Existence is checked through the owning module inside the explicit transaction. `Academy.Database` contains only shared PostgreSQL connection and transaction mechanics and may be referenced only by Infrastructure or application composition.
+
+Write ownership remains strict. Lab 05 adds one explicit exception for purely informational read models: an Infrastructure adapter owned by the querying use case may project across physical schemas. That adapter alone knows the external schema names; it does not share entities, expose an owning DbContext, or acquire migration ownership. A read that conditions a write or protects an invariant must still call the owning module's public Contract, ideally through one atomic capability that combines the read and modification.
 
 ## Consequences
 
