@@ -36,7 +36,8 @@ Execute `POST /api/courses`:
 ```json
 {
   "code": "net-101",
-  "title": "Pragmatic Architecture"
+  "title": "Pragmatic Architecture",
+  "capacity": 30
 }
 ```
 
