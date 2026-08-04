@@ -11,6 +11,7 @@ internal sealed class EnrollmentsDbContext(DbContextOptions<EnrollmentsDbContext
     internal const string ConnectionStringName = "academy";
     internal const string LearnerCourseUniqueIndexName = "ux_enrollments_learner_id_course_id";
     internal const string OutboxEnrollmentUniqueConstraintName = "uq_enrollment_notification_outbox_enrollment_id";
+    internal const string EnrollmentDetailsReadIndexName = "ix_enrollments_enrolled_at_utc_id";
 
     internal DbSet<Enrollment> Enrollments => Set<Enrollment>();
     internal DbSet<EnrollmentNotificationOutboxMessage> EnrollmentNotificationOutbox =>
@@ -46,6 +47,8 @@ internal sealed class EnrollmentsDbContext(DbContextOptions<EnrollmentsDbContext
             enrollment.HasIndex(entity => new { entity.LearnerId, entity.CourseId })
                 .IsUnique()
                 .HasDatabaseName(LearnerCourseUniqueIndexName);
+            enrollment.HasIndex(entity => new { entity.EnrolledAtUtc, entity.Id })
+                .HasDatabaseName(EnrollmentDetailsReadIndexName);
         });
 
         modelBuilder.Entity<EnrollmentNotificationOutboxMessage>(message =>

@@ -32,12 +32,19 @@ public static class EnrollmentsInfrastructureServiceCollectionExtensions
                     Persistence.EnrollmentsDbContext.SchemaName)));
         builder.EnrichNpgsqlDbContext<Persistence.EnrollmentsDbContext>(settings =>
             settings.DisableRetry = true);
+        builder.Services.AddDbContext<Persistence.ReadModels.EnrollmentReadDbContext>(
+            (serviceProvider, options) => options.UseNpgsql(
+                serviceProvider.GetRequiredService<Npgsql.NpgsqlDataSource>()));
+        builder.EnrichNpgsqlDbContext<Persistence.ReadModels.EnrollmentReadDbContext>(settings =>
+            settings.DisableRetry = true);
 
         builder.Services.AddScoped<Persistence.EfEnrollmentsPersistence>();
         builder.Services.AddScoped<Application.EnrollLearner.IEnrollLearnerPersistence>(serviceProvider =>
             serviceProvider.GetRequiredService<Persistence.EfEnrollmentsPersistence>());
         builder.Services.AddScoped<Application.GetEnrollmentById.IGetEnrollmentByIdReader>(serviceProvider =>
             serviceProvider.GetRequiredService<Persistence.EfEnrollmentsPersistence>());
+        builder.Services.AddScoped<Application.ListEnrollmentDetails.IListEnrollmentDetailsReader,
+            Persistence.ReadModels.EfEnrollmentDetailsReader>();
         builder.Services.AddScoped<Application.DispatchEnrollmentNotifications.IEnrollmentNotificationOutbox>(serviceProvider =>
             serviceProvider.GetRequiredService<Persistence.EfEnrollmentsPersistence>());
         builder.Services.AddScoped<Application.IEnrollmentTransactionRunner, EnrollmentTransactionRunner>();
