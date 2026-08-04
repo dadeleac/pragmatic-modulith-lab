@@ -24,7 +24,7 @@ public sealed class CoursesController(
         CancellationToken cancellationToken)
     {
         var course = await createCourse.ExecuteAsync(
-            new CreateCourseCommand(request.Code, request.Title),
+            new CreateCourseCommand(request.Code, request.Title, request.Capacity),
             cancellationToken);
 
         return CreatedAtAction(nameof(GetById), new { id = course.Id }, course);

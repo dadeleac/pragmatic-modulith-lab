@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Academy.Enrollments.Application/Academy.Enrollments.Application.csproj" />
+    <ProjectReference Include="../Academy.Enrollments.Infrastructure/Academy.Enrollments.Infrastructure.csproj" />
+    <ProjectReference Include="../Academy.Enrollments.Presentation/Academy.Enrollments.Presentation.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Academy.Enrollments.Application/Academy.Enrollments.Application.csproj" />
+    <ProjectReference Include="../Academy.Enrollments.Contracts/Academy.Enrollments.Contracts.csproj" />
+    <ProjectReference Include="../Academy.Enrollments.Domain/Academy.Enrollments.Domain.csproj" />
+    <ProjectReference Include="../../../Academy.Database/Academy.Database.csproj" />
+  </ItemGroup>
+</Project>

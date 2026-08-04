@@ -15,12 +15,14 @@ public sealed class CreateCourseUseCaseTests
         using var cancellation = new CancellationTokenSource();
 
         var result = await useCase.ExecuteAsync(
-            new CreateCourseCommand("net-101", "Pragmatic architecture"),
+            new CreateCourseCommand("net-101", "Pragmatic architecture", 30),
             cancellation.Token);
 
         Assert.Equal(7, result.Id.Version);
         Assert.Equal("NET-101", result.Code);
         Assert.Equal("Pragmatic architecture", result.Title);
+        Assert.Equal(30, result.Capacity);
+        Assert.Equal(30, result.AvailableSeats);
         Assert.Equal(Now, result.CreatedAtUtc);
         Assert.NotNull(persistence.Course);
         Assert.Equal(result.Id, persistence.Course.Id);
@@ -35,7 +37,7 @@ public sealed class CreateCourseUseCaseTests
 
         var exception = await Assert.ThrowsAsync<CourseCodeConflictException>(() =>
             useCase.ExecuteAsync(
-                new CreateCourseCommand("NET-101", "Pragmatic architecture"),
+                new CreateCourseCommand("NET-101", "Pragmatic architecture", 30),
                 TestContext.Current.CancellationToken));
 
         Assert.Contains("NET-101", exception.Message, StringComparison.Ordinal);

@@ -22,5 +22,10 @@
     <ProjectReference Include="../../src/Academy.AppHost/Academy.AppHost.csproj" />
     <ProjectReference Include="../../src/Modules/Courses/Academy.Courses.Contracts/Academy.Courses.Contracts.csproj" />
     <ProjectReference Include="../../src/Modules/Learners/Academy.Learners.Contracts/Academy.Learners.Contracts.csproj" />
+    <ProjectReference Include="../../src/Modules/Enrollments/Academy.Enrollments.Contracts/Academy.Enrollments.Contracts.csproj" />
+    <ProjectReference Include="../../src/Academy.Database/Academy.Database.csproj" />
+    <ProjectReference Include="../../src/Modules/Courses/Academy.Courses/Academy.Courses.csproj" />
+    <ProjectReference Include="../../src/Modules/Learners/Academy.Learners/Academy.Learners.csproj" />
+    <ProjectReference Include="../../src/Modules/Enrollments/Academy.Enrollments/Academy.Enrollments.csproj" />
   </ItemGroup>
 </Project>

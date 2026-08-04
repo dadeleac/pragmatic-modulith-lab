@@ -6,6 +6,7 @@ public sealed class Course
     internal const int MaximumCodeLength = 32;
     internal const int MinimumTitleLength = 3;
     internal const int MaximumTitleLength = 200;
+    internal const int MinimumCapacity = 1;
 
     private Course()
     {
@@ -17,11 +18,14 @@ public sealed class Course
         Guid id,
         string code,
         string title,
+        int capacity,
         DateTimeOffset createdAtUtc)
     {
         Id = id;
         Code = code;
         Title = title;
+        Capacity = capacity;
+        AvailableSeats = capacity;
         CreatedAtUtc = createdAtUtc;
     }
 
@@ -31,12 +35,17 @@ public sealed class Course
 
     public string Title { get; private set; }
 
+    public int Capacity { get; private set; }
+
+    public int AvailableSeats { get; private set; }
+
     public DateTimeOffset CreatedAtUtc { get; private set; }
 
     public static Course Create(
         Guid id,
         string? code,
         string? title,
+        int capacity,
         DateTimeOffset createdAtUtc)
     {
         if (id == Guid.Empty)
@@ -48,7 +57,18 @@ public sealed class Course
             id,
             NormalizeCode(code),
             NormalizeTitle(title),
+            NormalizeCapacity(capacity),
             NormalizeTimestamp(createdAtUtc));
+    }
+
+    private static int NormalizeCapacity(int capacity)
+    {
+        if (capacity < MinimumCapacity)
+        {
+            throw new CourseValidationException("Course capacity must be at least 1.");
+        }
+
+        return capacity;
     }
 
     private static DateTimeOffset NormalizeTimestamp(DateTimeOffset timestamp)

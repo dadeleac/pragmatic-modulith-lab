@@ -18,6 +18,7 @@ public sealed class CreateCourseUseCase(
             Guid.CreateVersion7(now),
             command.Code,
             command.Title,
+            command.Capacity,
             now);
 
         var wasAdded = await persistence.TryAddAsync(course, cancellationToken);
@@ -31,6 +32,8 @@ public sealed class CreateCourseUseCase(
             course.Id,
             course.Code,
             course.Title,
+            course.Capacity,
+            course.AvailableSeats,
             course.CreatedAtUtc);
     }
 }

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-v2" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Modules/Enrollments/Academy.Enrollments.Application/Academy.Enrollments.Application.csproj" />
+    <ProjectReference Include="../../src/Modules/Enrollments/Academy.Enrollments.Domain/Academy.Enrollments.Domain.csproj" />
+  </ItemGroup>
+</Project>

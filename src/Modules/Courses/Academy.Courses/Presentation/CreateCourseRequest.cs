@@ -8,4 +8,6 @@ public sealed record CreateCourseRequest(
     [param: RegularExpression("^[A-Za-z0-9-]+$")]
     string? Code,
     [param: Required, StringLength(Course.MaximumTitleLength, MinimumLength = Course.MinimumTitleLength)]
-    string? Title);
+    string? Title,
+    [param: Range(Course.MinimumCapacity, int.MaxValue)]
+    int Capacity);

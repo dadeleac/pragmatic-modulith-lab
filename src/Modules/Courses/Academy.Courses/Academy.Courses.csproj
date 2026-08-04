@@ -11,5 +11,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Academy.Courses.Contracts/Academy.Courses.Contracts.csproj" />
+    <ProjectReference Include="../../../Academy.Database/Academy.Database.csproj" />
   </ItemGroup>
 </Project>

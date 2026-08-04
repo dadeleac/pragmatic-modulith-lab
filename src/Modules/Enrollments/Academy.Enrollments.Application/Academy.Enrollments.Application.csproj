@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Academy.Enrollments.Contracts/Academy.Enrollments.Contracts.csproj" />
+    <ProjectReference Include="../Academy.Enrollments.Domain/Academy.Enrollments.Domain.csproj" />
+    <ProjectReference Include="../../Courses/Academy.Courses.Contracts/Academy.Courses.Contracts.csproj" />
+    <ProjectReference Include="../../Learners/Academy.Learners.Contracts/Academy.Learners.Contracts.csproj" />
+  </ItemGroup>
+</Project>

@@ -75,6 +75,8 @@ public sealed class QueryUseCaseTests
         Guid.CreateVersion7(),
         "NET-101",
         "Pragmatic architecture",
+        30,
+        30,
         DateTimeOffset.UtcNow);
 
     private sealed class StubGetCourseReader(CourseDto? course) : IGetCourseByIdReader

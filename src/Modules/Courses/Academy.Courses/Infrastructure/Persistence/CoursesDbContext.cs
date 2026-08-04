@@ -10,6 +10,9 @@ internal sealed class CoursesDbContext(DbContextOptions<CoursesDbContext> option
     internal const string MigrationsHistoryTableName = "__ef_migrations_history";
     internal const string ConnectionStringName = "academy";
     internal const string CourseCodeUniqueIndexName = "ux_courses_code";
+    internal const string CapacityPositiveConstraintName = "ck_courses_capacity_positive";
+    internal const string AvailableSeatsNonNegativeConstraintName = "ck_courses_available_seats_non_negative";
+    internal const string AvailableSeatsWithinCapacityConstraintName = "ck_courses_available_seats_within_capacity";
 
     internal DbSet<Course> Courses => Set<Course>();
 
@@ -37,6 +40,14 @@ internal sealed class CoursesDbContext(DbContextOptions<CoursesDbContext> option
                 .HasMaxLength(200)
                 .IsRequired();
 
+            course.Property(entity => entity.Capacity)
+                .HasColumnName("capacity")
+                .IsRequired();
+
+            course.Property(entity => entity.AvailableSeats)
+                .HasColumnName("available_seats")
+                .IsRequired();
+
             course.Property(entity => entity.CreatedAtUtc)
                 .HasColumnName("created_at_utc")
                 .HasColumnType("timestamp with time zone")
@@ -45,6 +56,24 @@ internal sealed class CoursesDbContext(DbContextOptions<CoursesDbContext> option
             course.HasIndex(entity => entity.Code)
                 .IsUnique()
                 .HasDatabaseName(CourseCodeUniqueIndexName);
+
+            course.ToTable(
+                "courses",
+                table => table.HasCheckConstraint(
+                    CapacityPositiveConstraintName,
+                    "capacity > 0"));
+
+            course.ToTable(
+                "courses",
+                table => table.HasCheckConstraint(
+                    AvailableSeatsNonNegativeConstraintName,
+                    "available_seats >= 0"));
+
+            course.ToTable(
+                "courses",
+                table => table.HasCheckConstraint(
+                    AvailableSeatsWithinCapacityConstraintName,
+                    "available_seats <= capacity"));
         });
     }
 }

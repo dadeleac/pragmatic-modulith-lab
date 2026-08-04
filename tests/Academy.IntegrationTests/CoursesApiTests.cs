@@ -14,7 +14,7 @@ public sealed class CoursesApiTests(AcademyAppFixture fixture)
 
         var createResponse = await fixture.ApiClient.PostAsJsonAsync(
             "/api/courses",
-            new { code = code.ToLowerInvariant(), title = "  Pragmatic architecture  " },
+            new { code = code.ToLowerInvariant(), title = "  Pragmatic architecture  ", capacity = 30 },
             TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
@@ -42,7 +42,7 @@ public sealed class CoursesApiTests(AcademyAppFixture fixture)
     public async Task Duplicate_code_returns_problem_details_conflict()
     {
         var code = UniqueCode("DUP");
-        var request = new { code, title = "A unique course" };
+        var request = new { code, title = "A unique course", capacity = 30 };
 
         var first = await fixture.ApiClient.PostAsJsonAsync(
             "/api/courses",
@@ -52,7 +52,7 @@ public sealed class CoursesApiTests(AcademyAppFixture fixture)
 
         var duplicate = await fixture.ApiClient.PostAsJsonAsync(
             "/api/courses",
-            new { code = code.ToLowerInvariant(), title = "Another title" },
+            new { code = code.ToLowerInvariant(), title = "Another title", capacity = 30 },
             TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
@@ -72,7 +72,7 @@ public sealed class CoursesApiTests(AcademyAppFixture fixture)
             await start.Task;
             return await fixture.ApiClient.PostAsJsonAsync(
                 "/api/courses",
-                new { code, title = "Concurrent course" },
+                new { code, title = "Concurrent course", capacity = 30 },
                 TestContext.Current.CancellationToken);
         }
 
@@ -100,7 +100,7 @@ public sealed class CoursesApiTests(AcademyAppFixture fixture)
         {
             var response = await fixture.ApiClient.PostAsJsonAsync(
                 "/api/courses",
-                new { code, title = "Ordering course" },
+                new { code, title = "Ordering course", capacity = 30 },
                 TestContext.Current.CancellationToken);
             response.EnsureSuccessStatusCode();
         }
@@ -137,6 +137,25 @@ public sealed class CoursesApiTests(AcademyAppFixture fixture)
     }
 
     [Fact]
+    public async Task Non_positive_capacity_returns_request_validation_problem()
+    {
+        var response = await fixture.ApiClient.PostAsJsonAsync(
+            "/api/courses",
+            new
+            {
+                code = UniqueCode("CAP"),
+                title = "A valid course title",
+                capacity = 0
+            },
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        await AssertProblemAsync(
+            response,
+            "urn:academy:problems:request-validation");
+    }
+
+    [Fact]
     public async Task Unknown_course_returns_problem_details_not_found()
     {
         var response = await fixture.ApiClient.GetAsync(
@@ -150,7 +169,7 @@ public sealed class CoursesApiTests(AcademyAppFixture fixture)
     }
 
     [Fact]
-    public async Task Migrations_create_the_module_schema_table_and_history()
+    public async Task Migrations_create_course_capacity_constraints_without_a_permanent_default()
     {
         await using var connection = new Npgsql.NpgsqlConnection(
             fixture.DatabaseConnectionString);
@@ -161,7 +180,18 @@ public sealed class CoursesApiTests(AcademyAppFixture fixture)
             select
                 to_regclass('courses.courses') is not null,
                 to_regclass('courses.__ef_migrations_history') is not null,
-                to_regclass('courses.ux_courses_code') is not null;
+                to_regclass('courses.ux_courses_code') is not null,
+                exists (select 1 from pg_constraint where conname = 'ck_courses_capacity_positive'),
+                exists (select 1 from pg_constraint where conname = 'ck_courses_available_seats_non_negative'),
+                exists (select 1 from pg_constraint where conname = 'ck_courses_available_seats_within_capacity'),
+                (select is_nullable = 'NO' from information_schema.columns
+                    where table_schema = 'courses' and table_name = 'courses' and column_name = 'capacity'),
+                (select is_nullable = 'NO' from information_schema.columns
+                    where table_schema = 'courses' and table_name = 'courses' and column_name = 'available_seats'),
+                (select column_default is null from information_schema.columns
+                    where table_schema = 'courses' and table_name = 'courses' and column_name = 'capacity'),
+                (select column_default is null from information_schema.columns
+                    where table_schema = 'courses' and table_name = 'courses' and column_name = 'available_seats');
             """;
 
         await using var reader = await command.ExecuteReaderAsync(
@@ -170,6 +200,13 @@ public sealed class CoursesApiTests(AcademyAppFixture fixture)
         Assert.True(reader.GetBoolean(0));
         Assert.True(reader.GetBoolean(1));
         Assert.True(reader.GetBoolean(2));
+        Assert.True(reader.GetBoolean(3));
+        Assert.True(reader.GetBoolean(4));
+        Assert.True(reader.GetBoolean(5));
+        Assert.True(reader.GetBoolean(6));
+        Assert.True(reader.GetBoolean(7));
+        Assert.True(reader.GetBoolean(8));
+        Assert.True(reader.GetBoolean(9));
     }
 
     [Fact]
