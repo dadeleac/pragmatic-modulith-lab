@@ -24,7 +24,8 @@ public sealed class EnrollmentsArchitectureTests
             "Academy.Enrollments.Contracts",
             "Academy.Enrollments.Domain",
             "Academy.Courses.Contracts",
-            "Academy.Learners.Contracts");
+            "Academy.Learners.Contracts",
+            "Academy.Notifications.Contracts");
         AssertProjectReferences(
             "src/Modules/Enrollments/Academy.Enrollments.Infrastructure/Academy.Enrollments.Infrastructure.csproj",
             "Academy.Enrollments.Application",
@@ -106,7 +107,8 @@ public sealed class EnrollmentsArchitectureTests
             "Academy.Database",
             "Academy.Courses",
             "Academy.Learners",
-            "Academy.Enrollments");
+            "Academy.Enrollments",
+            "Academy.Notifications");
     }
 
     private static void AssertProjectReferences(

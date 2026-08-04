@@ -14,5 +14,6 @@
     <ProjectReference Include="../Modules/Courses/Academy.Courses/Academy.Courses.csproj" />
     <ProjectReference Include="../Modules/Learners/Academy.Learners/Academy.Learners.csproj" />
     <ProjectReference Include="../Modules/Enrollments/Academy.Enrollments/Academy.Enrollments.csproj" />
+    <ProjectReference Include="../Modules/Notifications/Academy.Notifications/Academy.Notifications.csproj" />
   </ItemGroup>
 </Project>

@@ -2,6 +2,7 @@ using Academy.Courses.Contracts;
 using Academy.Enrollments.Contracts;
 using Academy.Enrollments.Domain;
 using Academy.Learners.Contracts;
+using Academy.Notifications.Contracts;
 
 namespace Academy.Enrollments.Application.EnrollLearner;
 
@@ -10,6 +11,7 @@ public sealed class EnrollLearnerUseCase(
     ICourseSeatReservations courseSeatReservations,
     IEnrollLearnerPersistence persistence,
     IEnrollmentTransactionRunner transactionRunner,
+    IEnrollmentNotifications enrollmentNotifications,
     TimeProvider timeProvider)
 {
     public async Task<EnrollmentDto> ExecuteAsync(
@@ -33,7 +35,7 @@ public sealed class EnrollLearnerUseCase(
             throw new EnrollmentApplicationValidationException(exception.Message);
         }
 
-        return await transactionRunner.ExecuteAsync(
+        var result = await transactionRunner.ExecuteAsync(
             async transactionCancellationToken =>
             {
                 if (!await learnerDirectory.ExistsAsync(
@@ -69,12 +71,22 @@ public sealed class EnrollLearnerUseCase(
                         enrollment.CourseId);
                 }
 
-                return new EnrollmentDto(
+                var dto = new EnrollmentDto(
                     enrollment.Id,
                     enrollment.LearnerId,
                     enrollment.CourseId,
                     enrollment.EnrolledAtUtc);
+                var notification = new EnrollmentNotificationMessage(
+                    Guid.CreateVersion7(enrollment.EnrolledAtUtc),
+                    enrollment.Id,
+                    enrollment.LearnerId,
+                    enrollment.CourseId,
+                    enrollment.EnrolledAtUtc);
+                return (Enrollment: dto, Notification: notification);
             },
             cancellationToken);
+
+        await enrollmentNotifications.DeliverAsync(result.Notification, cancellationToken);
+        return result.Enrollment;
     }
 }

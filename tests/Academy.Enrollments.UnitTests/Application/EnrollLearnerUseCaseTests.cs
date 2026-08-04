@@ -3,6 +3,7 @@ using Academy.Enrollments.Application;
 using Academy.Enrollments.Application.EnrollLearner;
 using Academy.Enrollments.Domain;
 using Academy.Learners.Contracts;
+using Academy.Notifications.Contracts;
 
 namespace Academy.Enrollments.UnitTests.Application;
 
@@ -134,6 +135,7 @@ public sealed class EnrollLearnerUseCaseTests
             reservations,
             persistence,
             transaction,
+            new FakeEnrollmentNotifications(),
             new StubTimeProvider(Now));
 
         await useCase.ExecuteAsync(
@@ -144,6 +146,32 @@ public sealed class EnrollLearnerUseCaseTests
         Assert.Equal(cancellation.Token, learnerDirectory.CancellationToken);
         Assert.Equal(cancellation.Token, reservations.CancellationToken);
         Assert.Equal(cancellation.Token, persistence.CancellationToken);
+    }
+
+    [Fact]
+    public async Task Direct_delivery_failure_happens_after_the_enrollment_commits()
+    {
+        var persistence = new FakeEnrollmentPersistence(wasAdded: true);
+        var transaction = new FakeTransactionRunner();
+        var notifications = new FakeEnrollmentNotifications(
+            new InvalidOperationException("Notifications unavailable"));
+        var useCase = new EnrollLearnerUseCase(
+            new FakeLearnerDirectory(true),
+            new FakeReservations(ReserveCourseSeatOutcome.Reserved),
+            persistence,
+            transaction,
+            notifications,
+            new StubTimeProvider(Now));
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            useCase.ExecuteAsync(
+                new EnrollLearnerCommand(Guid.CreateVersion7(), Guid.CreateVersion7()),
+                TestContext.Current.CancellationToken));
+
+        Assert.Equal("Notifications unavailable", exception.Message);
+        Assert.NotNull(persistence.Enrollment);
+        Assert.True(transaction.CommitCompleted);
+        Assert.NotNull(notifications.Message);
     }
 
     private static EnrollLearnerUseCase CreateUseCase(
@@ -158,6 +186,7 @@ public sealed class EnrollLearnerUseCaseTests
             reservations,
             persistence,
             transaction,
+            new FakeEnrollmentNotifications(),
             new StubTimeProvider(Now));
     }
 
@@ -214,6 +243,8 @@ public sealed class EnrollLearnerUseCaseTests
 
         public Exception? CallbackException { get; private set; }
 
+        public bool CommitCompleted { get; private set; }
+
         public async Task<TResult> ExecuteAsync<TResult>(
             Func<CancellationToken, Task<TResult>> operation,
             CancellationToken cancellationToken)
@@ -223,13 +254,31 @@ public sealed class EnrollLearnerUseCaseTests
 
             try
             {
-                return await operation(cancellationToken);
+                var result = await operation(cancellationToken);
+                CommitCompleted = true;
+                return result;
             }
             catch (Exception exception)
             {
                 CallbackException = exception;
                 throw;
             }
+        }
+    }
+
+    private sealed class FakeEnrollmentNotifications(Exception? exception = null)
+        : IEnrollmentNotifications
+    {
+        public EnrollmentNotificationMessage? Message { get; private set; }
+
+        public Task<NotificationDeliveryOutcome> DeliverAsync(
+            EnrollmentNotificationMessage message,
+            CancellationToken cancellationToken)
+        {
+            Message = message;
+            return exception is null
+                ? Task.FromResult(NotificationDeliveryOutcome.Delivered)
+                : Task.FromException<NotificationDeliveryOutcome>(exception);
         }
     }
 }

@@ -4,5 +4,6 @@
     <ProjectReference Include="../Academy.Enrollments.Domain/Academy.Enrollments.Domain.csproj" />
     <ProjectReference Include="../../Courses/Academy.Courses.Contracts/Academy.Courses.Contracts.csproj" />
     <ProjectReference Include="../../Learners/Academy.Learners.Contracts/Academy.Learners.Contracts.csproj" />
+    <ProjectReference Include="../../Notifications/Academy.Notifications.Contracts/Academy.Notifications.Contracts.csproj" />
   </ItemGroup>
 </Project>

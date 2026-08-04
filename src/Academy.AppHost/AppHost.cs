@@ -47,8 +47,18 @@ var enrollmentsMigrations = api
     .WaitFor(academyDatabase)
     .RunDatabaseUpdateOnStart();
 
+var notificationsMigrations = api
+    .AddEFMigrations(
+        "notifications-migrations",
+        "Academy.Notifications.Data.NotificationsDbContext")
+    .WithMigrationsProject("../Modules/Notifications/Academy.Notifications/Academy.Notifications.csproj")
+    .WithReference(academyDatabase)
+    .WaitFor(academyDatabase)
+    .RunDatabaseUpdateOnStart();
+
 api.WaitForCompletion(coursesMigrations);
 api.WaitForCompletion(learnersMigrations);
 api.WaitForCompletion(enrollmentsMigrations);
+api.WaitForCompletion(notificationsMigrations);
 
 builder.Build().Run();
