@@ -50,6 +50,60 @@ namespace Academy.Enrollments.Infrastructure.Persistence.Migrations
 
                     b.ToTable("enrollments", "enrollments");
                 });
+
+            modelBuilder.Entity("Academy.Enrollments.Infrastructure.Persistence.EnrollmentNotificationOutboxMessage", b =>
+                {
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("message_id");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempt_count");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("course_id");
+
+                    b.Property<DateTimeOffset>("EnrolledAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("enrolled_at_utc");
+
+                    b.Property<Guid>("EnrollmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("enrollment_id");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("last_error");
+
+                    b.Property<Guid>("LearnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("learner_id");
+
+                    b.Property<DateTimeOffset>("NextAttemptAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_attempt_at_utc");
+
+                    b.Property<DateTimeOffset?>("ProcessedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("processed_at_utc");
+
+                    b.HasKey("MessageId")
+                        .HasName("pk_enrollment_notification_outbox");
+
+                    b.HasAlternateKey("EnrollmentId")
+                        .HasName("uq_enrollment_notification_outbox_enrollment_id");
+
+                    b.HasIndex("ProcessedAtUtc", "NextAttemptAtUtc")
+                        .HasDatabaseName("ix_enrollment_notification_outbox_pending");
+
+                    b.ToTable("enrollment_notification_outbox", "enrollments", t =>
+                        {
+                            t.HasCheckConstraint("ck_enrollment_notification_outbox_attempt_count", "attempt_count >= 0");
+                        });
+                });
 #pragma warning restore 612, 618
         }
     }

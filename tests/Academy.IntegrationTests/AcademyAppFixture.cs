@@ -18,7 +18,11 @@ public sealed class AcademyAppFixture : IAsyncLifetime
         var password = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
         var builder = await DistributedApplicationTestingBuilder
             .CreateAsync<Projects.Academy_AppHost>(
-                ["--DisablePgWeb=true", $"--Parameters:postgres-password={password}"]);
+                [
+                    "--DisablePgWeb=true",
+                    "--NotificationDispatcherPollingInterval=00:00:00.05",
+                    $"--Parameters:postgres-password={password}"
+                ]);
 
         application = await builder.BuildAsync();
 
@@ -34,6 +38,10 @@ public sealed class AcademyAppFixture : IAsyncLifetime
             timeout.Token);
         await application.ResourceNotifications.WaitForResourceAsync(
             "enrollments-migrations",
+            KnownResourceStates.Finished,
+            timeout.Token);
+        await application.ResourceNotifications.WaitForResourceAsync(
+            "notifications-migrations",
             KnownResourceStates.Finished,
             timeout.Token);
         await application.ResourceNotifications.WaitForResourceHealthyAsync(

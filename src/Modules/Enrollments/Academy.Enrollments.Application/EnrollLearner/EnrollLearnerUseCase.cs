@@ -2,6 +2,7 @@ using Academy.Courses.Contracts;
 using Academy.Enrollments.Contracts;
 using Academy.Enrollments.Domain;
 using Academy.Learners.Contracts;
+using Academy.Notifications.Contracts;
 
 namespace Academy.Enrollments.Application.EnrollLearner;
 
@@ -60,8 +61,16 @@ public sealed class EnrollLearnerUseCase(
                             $"Unsupported course seat reservation outcome: {reservation}.");
                 }
 
+                var notification = new EnrollmentNotificationMessage(
+                    Guid.CreateVersion7(enrollment.EnrolledAtUtc),
+                    enrollment.Id,
+                    enrollment.LearnerId,
+                    enrollment.CourseId,
+                    enrollment.EnrolledAtUtc);
+
                 if (!await persistence.TryAddAsync(
                         enrollment,
+                        notification,
                         transactionCancellationToken))
                 {
                     throw new DuplicateEnrollmentException(

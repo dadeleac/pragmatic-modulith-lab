@@ -23,6 +23,8 @@
     <ProjectReference Include="../../src/Modules/Enrollments/Academy.Enrollments.Infrastructure/Academy.Enrollments.Infrastructure.csproj" />
     <ProjectReference Include="../../src/Modules/Enrollments/Academy.Enrollments.Presentation/Academy.Enrollments.Presentation.csproj" />
     <ProjectReference Include="../../src/Modules/Enrollments/Academy.Enrollments/Academy.Enrollments.csproj" />
+    <ProjectReference Include="../../src/Modules/Notifications/Academy.Notifications.Contracts/Academy.Notifications.Contracts.csproj" />
+    <ProjectReference Include="../../src/Modules/Notifications/Academy.Notifications/Academy.Notifications.csproj" />
     <ProjectReference Include="../../src/Academy.Database/Academy.Database.csproj" />
   </ItemGroup>
 </Project>

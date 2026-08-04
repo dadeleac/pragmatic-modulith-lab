@@ -1,4 +1,5 @@
 using Academy.Enrollments.Application;
+using Academy.Enrollments.Application.DispatchEnrollmentNotifications;
 using Academy.Enrollments.Application.EnrollLearner;
 using Academy.Enrollments.Application.GetEnrollmentById;
 using Academy.Enrollments.Infrastructure;
@@ -19,6 +20,7 @@ public static class EnrollmentsModule
         builder.AddEnrollmentsInfrastructure();
         builder.Services.AddScoped<EnrollLearnerUseCase>();
         builder.Services.AddScoped<GetEnrollmentByIdUseCase>();
+        builder.Services.AddScoped<DispatchEnrollmentNotificationsUseCase>();
         builder.Services.AddExceptionHandler<EnrollmentsExceptionHandler>();
 
         mvc.AddApplicationPart(typeof(EnrollmentsController).Assembly);

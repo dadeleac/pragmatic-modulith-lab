@@ -1,6 +1,6 @@
 # 0007 — Coordinate module writes with an explicit PostgreSQL transaction
 
-- Status: Accepted for Lab 03
+- Status: Accepted and extended in Lab 04
 - Date: 2026-08-04
 
 ## Context
@@ -13,13 +13,14 @@ EF Core contexts cannot share a transaction unless they use the same underlying 
 
 The API registers one scoped `NpgsqlConnection` and a scoped `DatabaseSession` in `Academy.Database`. `EnrollLearner` starts one explicit `ReadCommitted` transaction. Every participating persistence adapter enlists its own context with `UseTransactionAsync` before accessing the database.
 
-The transaction commits only after the learner check, atomic seat reservation, and enrollment insert have all succeeded. An exception leaves the use case and causes an explicit rollback. If rollback itself fails, that failure is treated as unexpected because the transaction outcome is uncertain; it reaches the global exception handler as a `500` response.
+The transaction commits only after the learner check, atomic seat reservation, Enrollment insert, and typed notification outbox insert have all succeeded. The outbox message belongs to the business transaction because it is the durable promise to perform the later effect. The final Notification does not: it is created eventually after commit. An exception inside the boundary causes an explicit rollback. If rollback itself fails, that failure is treated as unexpected because the transaction outcome is uncertain; it reaches the global exception handler as a `500` response.
 
 Each manually registered context is enriched through Aspire's `EnrichNpgsqlDbContext`. Health checks, Npgsql tracing, metrics, and logging remain enabled. Implicit EF retries are deliberately disabled because the multi-context transaction has an explicit boundary. If retries are required, they must wrap the complete transaction, not an individual context operation inside it.
 
 ## Consequences
 
-- The atomic boundary is visible in application execution and integration tests.
+- The atomic boundary is visible in application execution and integration tests: seat, Enrollment, and outbox commit or roll back together.
+- Notification availability and delivery are outside that boundary and cannot roll back a confirmed Enrollment.
 - Each module keeps its own context and writes only its own schema.
 - Infrastructure projects depend technically on `Academy.Database`; Domain, Application, Contracts, and Presentation do not.
 - A normal return means commit, while any exception means rollback or an unexpected failure if rollback cannot be confirmed.

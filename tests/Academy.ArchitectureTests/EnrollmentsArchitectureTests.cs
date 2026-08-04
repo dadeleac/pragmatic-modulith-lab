@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Xml.Linq;
 using Academy.Enrollments.Application;
+using Academy.Enrollments.Application.DispatchEnrollmentNotifications;
 using Academy.Enrollments.Application.EnrollLearner;
 using Academy.Enrollments.Application.GetEnrollmentById;
 using Academy.Enrollments.Contracts;
@@ -24,7 +25,8 @@ public sealed class EnrollmentsArchitectureTests
             "Academy.Enrollments.Contracts",
             "Academy.Enrollments.Domain",
             "Academy.Courses.Contracts",
-            "Academy.Learners.Contracts");
+            "Academy.Learners.Contracts",
+            "Academy.Notifications.Contracts");
         AssertProjectReferences(
             "src/Modules/Enrollments/Academy.Enrollments.Infrastructure/Academy.Enrollments.Infrastructure.csproj",
             "Academy.Enrollments.Application",
@@ -63,7 +65,8 @@ public sealed class EnrollmentsArchitectureTests
         {
             typeof(IEnrollLearnerPersistence),
             typeof(IGetEnrollmentByIdReader),
-            typeof(IEnrollmentTransactionRunner)
+            typeof(IEnrollmentTransactionRunner),
+            typeof(IEnrollmentNotificationOutbox)
         };
 
         var useCases = applicationAssembly.GetTypes()
@@ -106,7 +109,8 @@ public sealed class EnrollmentsArchitectureTests
             "Academy.Database",
             "Academy.Courses",
             "Academy.Learners",
-            "Academy.Enrollments");
+            "Academy.Enrollments",
+            "Academy.Notifications");
     }
 
     private static void AssertProjectReferences(

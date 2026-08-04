@@ -3,6 +3,7 @@ using Academy.Enrollments.Application;
 using Academy.Enrollments.Application.EnrollLearner;
 using Academy.Enrollments.Domain;
 using Academy.Learners.Contracts;
+using Academy.Notifications.Contracts;
 
 namespace Academy.Enrollments.UnitTests.Application;
 
@@ -34,6 +35,11 @@ public sealed class EnrollLearnerUseCaseTests
         Assert.Equal(7, result.Id.Version);
         Assert.Equal(Now, result.EnrolledAtUtc);
         Assert.NotNull(persistence.Enrollment);
+        Assert.NotNull(persistence.Notification);
+        Assert.Equal(result.Id, persistence.Notification.EnrollmentId);
+        Assert.Equal(learnerId, persistence.Notification.LearnerId);
+        Assert.Equal(courseId, persistence.Notification.CourseId);
+        Assert.Equal(result.EnrolledAtUtc, persistence.Notification.EnrolledAtUtc);
         Assert.True(transaction.WasExecuted);
     }
 
@@ -107,9 +113,10 @@ public sealed class EnrollLearnerUseCaseTests
     public async Task Execute_turns_duplicate_into_an_exception_inside_the_callback()
     {
         var transaction = new FakeTransactionRunner();
+        var persistence = new FakeEnrollmentPersistence(wasAdded: false);
         var useCase = CreateUseCase(
             Guid.CreateVersion7(),
-            new FakeEnrollmentPersistence(wasAdded: false),
+            persistence,
             new FakeReservations(ReserveCourseSeatOutcome.Reserved),
             transaction,
             learnerExists: true);
@@ -119,6 +126,28 @@ public sealed class EnrollLearnerUseCaseTests
             TestContext.Current.CancellationToken));
 
         Assert.NotNull(transaction.CallbackException);
+        Assert.NotNull(persistence.Enrollment);
+        Assert.NotNull(persistence.Notification);
+    }
+
+    [Fact]
+    public async Task Execute_uses_the_enrollment_normalized_timestamp_in_the_message()
+    {
+        var original = Now.AddTicks(9);
+        var persistence = new FakeEnrollmentPersistence(wasAdded: true);
+        var useCase = new EnrollLearnerUseCase(
+            new FakeLearnerDirectory(true),
+            new FakeReservations(ReserveCourseSeatOutcome.Reserved),
+            persistence,
+            new FakeTransactionRunner(),
+            new StubTimeProvider(original));
+
+        var result = await useCase.ExecuteAsync(
+            new EnrollLearnerCommand(Guid.CreateVersion7(), Guid.CreateVersion7()),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(Now, result.EnrolledAtUtc);
+        Assert.Equal(result.EnrolledAtUtc, persistence.Notification?.EnrolledAtUtc);
     }
 
     [Fact]
@@ -195,11 +224,17 @@ public sealed class EnrollLearnerUseCaseTests
     {
         public Enrollment? Enrollment { get; private set; }
 
+        public EnrollmentNotificationMessage? Notification { get; private set; }
+
         public CancellationToken CancellationToken { get; private set; }
 
-        public Task<bool> TryAddAsync(Enrollment enrollment, CancellationToken cancellationToken)
+        public Task<bool> TryAddAsync(
+            Enrollment enrollment,
+            EnrollmentNotificationMessage notification,
+            CancellationToken cancellationToken)
         {
-            Enrollment = wasAdded ? enrollment : null;
+            Enrollment = enrollment;
+            Notification = notification;
             CancellationToken = cancellationToken;
             return Task.FromResult(wasAdded);
         }
@@ -214,6 +249,8 @@ public sealed class EnrollLearnerUseCaseTests
 
         public Exception? CallbackException { get; private set; }
 
+        public bool CommitCompleted { get; private set; }
+
         public async Task<TResult> ExecuteAsync<TResult>(
             Func<CancellationToken, Task<TResult>> operation,
             CancellationToken cancellationToken)
@@ -223,7 +260,9 @@ public sealed class EnrollLearnerUseCaseTests
 
             try
             {
-                return await operation(cancellationToken);
+                var result = await operation(cancellationToken);
+                CommitCompleted = true;
+                return result;
             }
             catch (Exception exception)
             {
@@ -232,4 +271,5 @@ public sealed class EnrollLearnerUseCaseTests
             }
         }
     }
+
 }

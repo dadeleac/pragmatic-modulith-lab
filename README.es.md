@@ -6,17 +6,18 @@ Laboratorio ejecutable en .NET 10 para explorar las decisiones y costes de un mo
 
 > Este repositorio es un entorno de aprendizaje, no una plantilla de producción. Su objetivo es que las decisiones arquitectónicas se puedan navegar, ejecutar, medir y discutir.
 
-## Estado actual: Lab 03 — ACID entre fronteras de módulos
+## Estado actual: Lab 04 — efectos post-commit fiables
 
-La aplicación ficticia **Academy** contiene tres módulos de negocio autónomos:
+La aplicación ficticia **Academy** contiene cuatro módulos autónomos:
 
 - **Courses**, introducido en `v0.1.0`, es propietario de los cursos y reserva plazas atómicamente;
 - **Learners**, introducido en `v0.2.0`, es propietario del registro y la existencia de alumnos;
-- **Enrollments**, introducido en `v0.3.0`, matricula un alumno existente en un curso existente.
+- **Enrollments**, introducido en `v0.3.0`, matricula un alumno existente en un curso existente;
+- **Notifications**, introducido en `v0.4.0`, registra eventualmente una notificación interna.
 
-`EnrollLearner` coordina tres `DbContext` independientes mediante una única conexión y transacción PostgreSQL scoped. Cada módulo escribe solo sus datos y la comunicación entre módulos utiliza Contracts. Una reserva o inserción fallida revierte la transacción completa.
+`EnrollLearner` reserva una plaza, inserta Enrollment y crea un mensaje outbox tipado de forma atómica. `201 Created` depende solo de esa transacción de negocio. Un dispatcher en segundo plano llama después a Notifications mediante Contracts; un fallo de entrega nunca revierte una matrícula confirmada.
 
-Los Controllers invocan directamente clases de caso de uso concretas. No hay dispatcher genérico, repositorio genérico, Unit of Work propio ni proyecto `Common`/`BuildingBlocks` de producción. Solo se comparten las reglas estructurales dentro de los tests de arquitectura.
+Courses, Learners y Enrollments utilizan Clean Architecture pragmática; Notifications compara deliberadamente una estructura n-capas menor. No hay mediator, broker, event bus genérico, framework de outbox, repositorio genérico, Unit of Work propio ni `Common`/`BuildingBlocks` de producción.
 
 ## Puesta en marcha
 
@@ -31,9 +32,16 @@ dotnet user-secrets --project src/Academy.AppHost set Parameters:postgres-passwo
 dotnet run --project src/Academy.AppHost
 ```
 
+El dispatcher consulta cada cinco segundos por defecto. Puedes cambiar esa opción de Aspire cuando necesites otra cadencia local:
+
+```bash
+dotnet run --project src/Academy.AppHost -- \
+  --NotificationDispatcherPollingInterval=00:00:02
+```
+
 La contraseña de PostgreSQL es un parámetro secreto de Aspire y no se guarda en `appsettings.json`, el código ni el repositorio. Los tests de integración proporcionan un valor efímero. El dashboard local de Aspire permite acceso anónimo y no solicita el token del navegador. La API utiliza siempre `http://localhost:5065`; una segunda instancia falla si el puerto ya está ocupado.
 
-Abre la URL del dashboard de Aspire mostrada en la terminal. Encontrarás PostgreSQL, pgWeb, `courses-migrations`, `learners-migrations`, `enrollments-migrations` y la API. Cada recurso de migración espera PostgreSQL y la API espera a los tres antes de arrancar. La raíz del endpoint `api` redirige a Scalar.
+Abre la URL del dashboard de Aspire mostrada en la terminal. Encontrarás PostgreSQL, pgWeb, `courses-migrations`, `learners-migrations`, `enrollments-migrations`, `notifications-migrations` y la API. Cada migrador espera PostgreSQL y la API espera a los cuatro antes de arrancar.
 
 No existe seed y PostgreSQL no utiliza un volumen persistente. Crea los datos desde Scalar:
 
@@ -60,7 +68,7 @@ Content-Type: application/json
 
 Ambas operaciones devuelven `201 Created`, un identificador UUID v7 y `Location`. El código del curso se normaliza a mayúsculas y el email a minúsculas.
 
-Utiliza esos identificadores para ejecutar la operación protagonista de Lab 03:
+Utiliza esos identificadores para ejecutar la operación de negocio:
 
 ```http
 POST /api/enrollments
@@ -72,17 +80,18 @@ Content-Type: application/json
 }
 ```
 
-Devuelve `201 Created`, el DTO de Enrollment y `/api/enrollments/<enrollment-id>` en `Location`. El [recorrido de Lab 03](docs/es/guided-tours/03-enrollments-acid.md) sigue ese recurso, demuestra el rollback de un duplicado y comprueba las plazas restantes.
+Devuelve `201 Created`, el DTO y `Location` sin esperar a Notifications. Consulta `GET /api/notifications/enrollments/<enrollment-id>` hasta que cambie de `404` a `200`. El [recorrido de Lab 04](docs/es/guided-tours/04-notifications-outbox.md) incluye el flujo completo, la inspección del almacenamiento, la prueba de idempotencia y la comparación con `experiment/04-direct-post-commit`.
 
 ## Diseño
 
-La API compone tres módulos independientes. Cada uno posee Contracts, esquema PostgreSQL e historial de migraciones. Enrollments solo consume Courses.Contracts y Learners.Contracts.
+La API compone cuatro módulos independientes. Cada uno posee Contracts, esquema PostgreSQL e historial de migraciones. Enrollments consume únicamente Courses.Contracts, Learners.Contracts y Notifications.Contracts.
 
 ```mermaid
 flowchart LR
     Api["Academy.Api<br/>composition root"] --> Courses["Academy.Courses"]
     Api --> Learners["Academy.Learners"]
     Api --> Enrollments["Academy.Enrollments"]
+    Api --> Notifications["Academy.Notifications"]
     Enrollments --> Database["Academy.Database<br/>sesión compartida"]
     Courses --> Database
     Learners --> Database
@@ -90,12 +99,15 @@ flowchart LR
     Learners --> LearnersContracts["Learners.Contracts"]
     Enrollments --> CoursesContracts
     Enrollments --> LearnersContracts
+    Enrollments --> NotificationsContracts["Notifications.Contracts"]
+    Notifications --> NotificationsContracts
     Courses --> CoursesSchema["esquema courses"]
     Learners --> LearnersSchema["esquema learners"]
     Enrollments --> EnrollmentsSchema["esquema enrollments"]
+    Notifications --> NotificationsSchema["esquema notifications"]
 ```
 
-Dentro de cada módulo se aplica **Clean Architecture pragmática**, organizada por casos de uso y vertical slices:
+Courses, Learners y Enrollments aplican **Clean Architecture pragmática**, organizada por casos de uso y vertical slices:
 
 ```text
 Presentation ──► Application ──► Domain
@@ -106,6 +118,16 @@ Presentation ──► Application ──► Domain
 
 Contracts es la única superficie prevista para futuros consumidores intermodulares. Los puertos de persistencia permanecen en Application porque son dependencias requeridas por los casos de uso, no contratos públicos del módulo.
 
+Notifications utiliza en cambio un único proyecto de implementación con n-capas concretas:
+
+```text
+Presentation ──► Services ──► Data
+                       │
+                       └──► Contracts
+```
+
+No tiene una separación Domain/Application artificial ni un puerto de repositorio para mocking. `NotificationService` implementa `IEnrollmentNotifications` porque existe un consumidor intermodular real.
+
 ### Propiedad de datos
 
 | Módulo | Contexto | Esquema | Historial | Invariante único |
@@ -113,8 +135,29 @@ Contracts es la única superficie prevista para futuros consumidores intermodula
 | Courses | `CoursesDbContext` | `courses` | `courses.__ef_migrations_history` | `ux_courses_code` |
 | Learners | `LearnersDbContext` | `learners` | `learners.__ef_migrations_history` | `ux_learners_email` |
 | Enrollments | `EnrollmentsDbContext` | `enrollments` | `enrollments.__ef_migrations_history` | `ux_enrollments_learner_id_course_id` |
+| Notifications | `NotificationsDbContext` | `notifications` | `notifications.__ef_migrations_history` | `ux_notifications_source_message_id`, `ux_notifications_enrollment_id` |
 
 Cada módulo tiene su propio recurso de migración EF de Aspire y aplica únicamente sus migraciones. La API no migra ni llama a `EnsureCreated`.
+
+### Transacción de negocio frente al efecto posterior
+
+```mermaid
+flowchart LR
+    Directa["Llamada directa post-commit"] --> Ambigua["500 tras commit<br/>o pérdida silenciosa"]
+    Peticion["POST Enrollment"] --> Acid["plaza + Enrollment + outbox tipado<br/>una transacción ACID"]
+    Acid --> Created["201 Created"]
+    Acid --> Dispatcher["dispatcher en background"]
+    Dispatcher --> Idempotente["Notification idempotente"]
+```
+
+| Alternativa | Respuesta HTTP | Riesgo | Coste |
+|---|---|---|---|
+| Llamada directa | Puede devolver 500 tras commit | Reintento ambiguo | Bajo |
+| Capturar y continuar | 201 | Pérdida silenciosa | Muy bajo |
+| Incluir Notifications en la transacción | ACID | Acoplamiento; no cubre efectos externos | Medio |
+| Outbox tipado | 201 + eventual | Retraso y duplicados controlados | Alto |
+
+El outbox tipado es el compromiso elegido para Lab 04, no una recomendación universal. Añade tabla, dispatcher, estado de retries, idempotencia, observabilidad, pruebas de consistencia eventual y polling recurrente sobre la base de datos. El intervalo normal es configurable y vale cinco segundos por defecto; solo integración usa 50 milisegundos. Los intentos son ilimitados y únicamente el retraso progresivo queda acotado a cinco minutos. Se omiten deliberadamente dead letters, replay manual, retención, paralelismo y coordinación optimizada multiinstancia.
 
 `Academy.Database` contiene únicamente la conexión Npgsql scoped y `DatabaseSession`. No contiene abstracciones de dominio, repositorios ni modelos de módulos. No hay foreign keys entre esquemas: la existencia se comprueba mediante el módulo propietario, preservando migraciones independientes a cambio de renunciar a integridad referencial física entre módulos.
 
@@ -134,13 +177,18 @@ dotnet restore Academy.slnx
 dotnet format Academy.slnx --verify-no-changes --no-restore
 dotnet build Academy.slnx -c Release --no-restore
 dotnet test Academy.slnx -c Release --no-build
+dotnet ef migrations has-pending-model-changes \
+  --project src/Modules/Notifications/Academy.Notifications \
+  --configuration Release \
+  --no-build
 ```
 
 `/health` y `/alive` solo se exponen en el entorno Development en este laboratorio. Los tests también verifican la reserva atómica, el rollback del duplicado, la competencia por la última plaza y la igualdad exacta entre los DTO de POST y GET.
 
 - [Recorrido de Lab 01](docs/es/guided-tours/01-walking-skeleton.md) — tag `v0.1.0`
 - [Recorrido de Lab 02](docs/es/guided-tours/02-learners-second-module.md) — tag `v0.2.0`
-- [Recorrido de Lab 03](docs/es/guided-tours/03-enrollments-acid.md)
+- [Recorrido de Lab 03](docs/es/guided-tours/03-enrollments-acid.md) — tag `v0.3.0`
+- [Recorrido de Lab 04](docs/es/guided-tours/04-notifications-outbox.md)
 - [Guided tours in English](docs/guided-tours/)
 - [Architecture decision records](docs/adr/)
 

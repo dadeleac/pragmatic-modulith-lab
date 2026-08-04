@@ -4,6 +4,7 @@ using Academy.Courses;
 using Academy.Database;
 using Academy.Enrollments;
 using Academy.Learners;
+using Academy.Notifications;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Scalar.AspNetCore;
@@ -26,6 +27,7 @@ builder.AddAcademyDatabase();
 builder.AddCoursesModule(controllers);
 builder.AddLearnersModule(controllers);
 builder.AddEnrollmentsModule(controllers);
+builder.AddNotificationsModule(controllers);
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 builder.Services.Configure<ApiBehaviorOptions>(options =>

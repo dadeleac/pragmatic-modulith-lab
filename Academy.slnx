@@ -22,11 +22,16 @@
     <Project Path="src/Modules/Enrollments/Academy.Enrollments.Presentation/Academy.Enrollments.Presentation.csproj" />
     <Project Path="src/Modules/Enrollments/Academy.Enrollments/Academy.Enrollments.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Notifications/">
+    <Project Path="src/Modules/Notifications/Academy.Notifications.Contracts/Academy.Notifications.Contracts.csproj" />
+    <Project Path="src/Modules/Notifications/Academy.Notifications/Academy.Notifications.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Academy.ArchitectureTests/Academy.ArchitectureTests.csproj" />
     <Project Path="tests/Academy.Courses.UnitTests/Academy.Courses.UnitTests.csproj" />
     <Project Path="tests/Academy.IntegrationTests/Academy.IntegrationTests.csproj" />
     <Project Path="tests/Academy.Enrollments.UnitTests/Academy.Enrollments.UnitTests.csproj" />
     <Project Path="tests/Academy.Learners.UnitTests/Academy.Learners.UnitTests.csproj" />
+    <Project Path="tests/Academy.Notifications.UnitTests/Academy.Notifications.UnitTests.csproj" />
   </Folder>
 </Solution>

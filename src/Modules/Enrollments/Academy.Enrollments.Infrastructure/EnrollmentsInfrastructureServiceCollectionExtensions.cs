@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -9,6 +10,20 @@ public static class EnrollmentsInfrastructureServiceCollectionExtensions
     public static IHostApplicationBuilder AddEnrollmentsInfrastructure(
         this IHostApplicationBuilder builder)
     {
+        const string pollingIntervalKey =
+            "Enrollments:NotificationDispatcher:PollingInterval";
+        var configuredPollingInterval = builder.Configuration[pollingIntervalKey];
+        var pollingInterval = string.IsNullOrWhiteSpace(configuredPollingInterval)
+            ? TimeSpan.FromSeconds(5)
+            : TimeSpan.Parse(configuredPollingInterval, CultureInfo.InvariantCulture);
+        if (pollingInterval <= TimeSpan.Zero)
+        {
+            throw new InvalidOperationException(
+                $"Configuration '{pollingIntervalKey}' must be greater than zero.");
+        }
+
+        builder.Services.AddSingleton(
+            new EnrollmentNotificationDispatcherOptions(pollingInterval));
         builder.Services.AddDbContext<Persistence.EnrollmentsDbContext>((serviceProvider, options) =>
             options.UseNpgsql(
                 serviceProvider.GetRequiredService<Npgsql.NpgsqlConnection>(),
@@ -23,7 +38,10 @@ public static class EnrollmentsInfrastructureServiceCollectionExtensions
             serviceProvider.GetRequiredService<Persistence.EfEnrollmentsPersistence>());
         builder.Services.AddScoped<Application.GetEnrollmentById.IGetEnrollmentByIdReader>(serviceProvider =>
             serviceProvider.GetRequiredService<Persistence.EfEnrollmentsPersistence>());
+        builder.Services.AddScoped<Application.DispatchEnrollmentNotifications.IEnrollmentNotificationOutbox>(serviceProvider =>
+            serviceProvider.GetRequiredService<Persistence.EfEnrollmentsPersistence>());
         builder.Services.AddScoped<Application.IEnrollmentTransactionRunner, EnrollmentTransactionRunner>();
+        builder.Services.AddHostedService<EnrollmentNotificationDispatcherService>();
         return builder;
     }
 }

@@ -12,3 +12,6 @@ ADRs capture the decision made by the current executable baseline. They are not 
 - [0008 — Reuse structural rules only in architecture tests](0008-test-only-architecture-rule-reuse.md)
 - [0009 — Keep storage and layering owned by each module](0009-keep-storage-and-layering-owned-by-each-module.md)
 - [0010 — Normalize persisted timestamps to PostgreSQL microseconds](0010-normalize-postgresql-timestamps-to-microseconds.md)
+- [0011 — Use a simple n-layer architecture for Notifications](0011-use-simple-n-layer-notifications.md)
+- [0012 — Use a typed transactional outbox for enrollment notifications](0012-use-typed-enrollment-notification-outbox.md)
+- [0013 — Make notification delivery idempotent](0013-make-notification-delivery-idempotent.md)

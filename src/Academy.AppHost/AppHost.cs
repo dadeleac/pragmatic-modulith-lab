@@ -20,6 +20,15 @@ var api = builder.AddProject<Projects.Academy_Api>("api", launchProfileName: "ht
     .WaitFor(academyDatabase)
     .WithHttpHealthCheck("/health");
 
+var notificationPollingInterval = builder.Configuration[
+    "NotificationDispatcherPollingInterval"];
+if (!string.IsNullOrWhiteSpace(notificationPollingInterval))
+{
+    api.WithEnvironment(
+        "Enrollments__NotificationDispatcher__PollingInterval",
+        notificationPollingInterval);
+}
+
 var coursesMigrations = api
     .AddEFMigrations(
         "courses-migrations",
@@ -47,8 +56,18 @@ var enrollmentsMigrations = api
     .WaitFor(academyDatabase)
     .RunDatabaseUpdateOnStart();
 
+var notificationsMigrations = api
+    .AddEFMigrations(
+        "notifications-migrations",
+        "Academy.Notifications.Data.NotificationsDbContext")
+    .WithMigrationsProject("../Modules/Notifications/Academy.Notifications/Academy.Notifications.csproj")
+    .WithReference(academyDatabase)
+    .WaitFor(academyDatabase)
+    .RunDatabaseUpdateOnStart();
+
 api.WaitForCompletion(coursesMigrations);
 api.WaitForCompletion(learnersMigrations);
 api.WaitForCompletion(enrollmentsMigrations);
+api.WaitForCompletion(notificationsMigrations);
 
 builder.Build().Run();

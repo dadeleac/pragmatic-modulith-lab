@@ -6,17 +6,18 @@ An executable .NET 10 architecture lab for exploring modular-monolith trade-offs
 
 > This repository is a learning environment, not a production template. Its purpose is to make architectural choices visible, executable, testable, and open to criticism.
 
-## Current baseline: Lab 03 — ACID across module boundaries
+## Current baseline: Lab 04 — reliable post-commit effects
 
-The fictional **Academy** application now contains three autonomous business modules:
+The fictional **Academy** application now contains four autonomous modules:
 
 - **Courses**, introduced by `v0.1.0`, owns courses and atomically reserves seats;
 - **Learners**, introduced by `v0.2.0`, owns learner registration and existence checks;
-- **Enrollments**, introduced by `v0.3.0`, enrolls an existing learner in an existing course.
+- **Enrollments**, introduced by `v0.3.0`, enrolls an existing learner in an existing course;
+- **Notifications**, introduced by `v0.4.0`, records an internal notification eventually.
 
-`EnrollLearner` coordinates three independent `DbContext` instances through one scoped PostgreSQL connection and transaction. Each module writes only its own data, and communication between modules uses Contracts. A failed reservation or enrollment rolls back the complete transaction.
+`EnrollLearner` atomically reserves a seat, inserts Enrollment, and inserts a typed notification outbox message. `201 Created` depends only on that business transaction. A background dispatcher later calls Notifications through its Contracts interface; delivery failure cannot roll back a confirmed Enrollment.
 
-All modules use concrete use-case classes. There is no generic dispatcher, generic repository, custom unit of work, or production `Common`/`BuildingBlocks` project. The repeated structural rules are shared only inside architecture tests.
+Courses, Learners, and Enrollments use pragmatic Clean Architecture; Notifications deliberately compares a smaller n-layer structure. There is no mediator, broker, generic event bus, generic outbox framework, generic repository, custom unit of work, or production `Common`/`BuildingBlocks` project.
 
 ## Run it
 
@@ -31,9 +32,16 @@ dotnet user-secrets --project src/Academy.AppHost set Parameters:postgres-passwo
 dotnet run --project src/Academy.AppHost
 ```
 
+The dispatcher polls every five seconds by default. Override that Aspire setting when a different local cadence is useful:
+
+```bash
+dotnet run --project src/Academy.AppHost -- \
+  --NotificationDispatcherPollingInterval=00:00:02
+```
+
 The PostgreSQL password is an Aspire secret parameter. It is intentionally not stored in `appsettings.json`, source code, or the repository. Integration tests supply an ephemeral value. The local Aspire dashboard allows anonymous access, so it does not ask for a browser token. The API always uses `http://localhost:5065`; starting a second copy while that port is occupied fails explicitly.
 
-Open the Aspire dashboard URL printed in the terminal. It shows PostgreSQL, pgWeb, `courses-migrations`, `learners-migrations`, `enrollments-migrations`, and the API. Each migration resource waits for PostgreSQL; the API waits for all three before starting. Its root redirects to Scalar.
+Open the Aspire dashboard URL printed in the terminal. It shows PostgreSQL, pgWeb, `courses-migrations`, `learners-migrations`, `enrollments-migrations`, `notifications-migrations`, and the API. Each migration resource waits for PostgreSQL; the API waits for all four before starting. Its root redirects to Scalar.
 
 No data is seeded and PostgreSQL has no persistent volume. Create the examples from Scalar:
 
@@ -60,7 +68,7 @@ Content-Type: application/json
 
 Both return `201 Created` with a UUID v7 identifier and a resource `Location`. Course codes are normalized to uppercase; learner emails are normalized to lowercase.
 
-Use those identifiers to execute the Lab 03 operation:
+Use those identifiers to execute the business operation:
 
 ```http
 POST /api/enrollments
@@ -72,17 +80,18 @@ Content-Type: application/json
 }
 ```
 
-It returns `201 Created` with the Enrollment DTO and `/api/enrollments/<enrollment-id>` in `Location`. The [Lab 03 guided tour](docs/guided-tours/03-enrollments-acid.md) follows that resource, demonstrates duplicate rollback, and checks the remaining course seats.
+It returns `201 Created` with the Enrollment DTO and `/api/enrollments/<enrollment-id>` in `Location`, without waiting for Notifications. Query `GET /api/notifications/enrollments/<enrollment-id>` until it changes from `404` to `200`. The [Lab 04 guided tour](docs/guided-tours/04-notifications-outbox.md) includes the complete flow, storage inspection, idempotency proof, and comparison with `experiment/04-direct-post-commit`.
 
 ## Architecture
 
-The API composes three independent modules. Each implementation owns its Contracts project, PostgreSQL schema, and migration history. Enrollments consumes only Courses.Contracts and Learners.Contracts.
+The API composes four independent modules. Each implementation owns its Contracts project, PostgreSQL schema, and migration history. Enrollments consumes only Courses.Contracts, Learners.Contracts, and Notifications.Contracts.
 
 ```mermaid
 flowchart LR
     Api["Academy.Api<br/>composition root"] --> Courses["Academy.Courses"]
     Api --> Learners["Academy.Learners"]
     Api --> Enrollments["Academy.Enrollments"]
+    Api --> Notifications["Academy.Notifications"]
     Enrollments --> Database["Academy.Database<br/>shared session"]
     Courses --> Database
     Learners --> Database
@@ -90,12 +99,15 @@ flowchart LR
     Learners --> LearnersContracts["Learners.Contracts"]
     Enrollments --> CoursesContracts
     Enrollments --> LearnersContracts
+    Enrollments --> NotificationsContracts["Notifications.Contracts"]
+    Notifications --> NotificationsContracts
     Courses --> CoursesSchema["courses schema"]
     Learners --> LearnersSchema["learners schema"]
     Enrollments --> EnrollmentsSchema["enrollments schema"]
+    Notifications --> NotificationsSchema["notifications schema"]
 ```
 
-Inside each implementation project, **pragmatic Clean Architecture** is organized around use cases and vertical slices. Ports and adapters appear only at real external boundaries.
+Courses, Learners, and Enrollments use **pragmatic Clean Architecture** organized around use cases and vertical slices. Ports and adapters appear only at real external boundaries.
 
 ```text
 Presentation ──► Application ──► Domain
@@ -125,6 +137,16 @@ Academy.Enrollments/
 
 Contracts is the only surface intended for future cross-module consumers. Persistence ports such as `ICreateCoursePersistence` and `IRegisterLearnerPersistence` remain in the Application layer that requires them; they are not public module contracts.
 
+Notifications instead uses one implementation project with concrete n-layers:
+
+```text
+Presentation ──► Services ──► Data
+                       │
+                       └──► Contracts
+```
+
+It has no artificial Domain/Application split or repository port. `NotificationService` implements `IEnrollmentNotifications` because Enrollments is a real cross-module consumer.
+
 ### CQRS through direct use-case invocation
 
 Commands and queries have separate use cases and persistence paths. Controllers invoke concrete classes directly, for example:
@@ -143,8 +165,29 @@ The baseline intentionally has no generic application pipeline; the transaction 
 | Courses | `CoursesDbContext` | `courses` | `courses.__ef_migrations_history` | `ux_courses_code` |
 | Learners | `LearnersDbContext` | `learners` | `learners.__ef_migrations_history` | `ux_learners_email` |
 | Enrollments | `EnrollmentsDbContext` | `enrollments` | `enrollments.__ef_migrations_history` | `ux_enrollments_learner_id_course_id` |
+| Notifications | `NotificationsDbContext` | `notifications` | `notifications.__ef_migrations_history` | `ux_notifications_source_message_id`, `ux_notifications_enrollment_id` |
 
 Each module has its own Aspire EF migration resource and applies only its own migrations. The API never migrates or calls `EnsureCreated`.
+
+### Business transaction versus later effect
+
+```mermaid
+flowchart LR
+    Direct["Direct post-commit call"] --> Ambiguous["500 after commit<br/>or silent loss"]
+    Request["POST Enrollment"] --> Acid["seat + Enrollment + typed outbox<br/>one ACID transaction"]
+    Acid --> Created["201 Created"]
+    Acid --> Dispatcher["background dispatcher"]
+    Dispatcher --> Idempotent["idempotent Notification"]
+```
+
+| Alternative | HTTP response | Risk | Cost |
+|---|---|---|---|
+| Direct call | May return 500 after commit | Ambiguous retry | Low |
+| Catch and continue | 201 | Silent loss | Very low |
+| Include Notifications in the transaction | ACID | Coupling; does not cover external effects | Medium |
+| Typed outbox | 201 + eventual | Delay and controlled duplicates | High |
+
+The typed outbox is the selected Lab 04 trade-off, not a universal recommendation. It adds a table, dispatcher, retry state, idempotency, observability, eventual-consistency tests, and recurring database polling. The production interval defaults to five seconds and is configurable; integration alone uses 50 milliseconds. Retry attempts are unlimited and only their progressive delay is capped at five minutes. The current implementation intentionally omits dead letters, manual replay, retention, parallel dispatch, and optimized multi-replica coordination.
 
 The shared `Academy.Database` project contains only the scoped Npgsql connection and `DatabaseSession`. It does not contain domain abstractions, repositories, or module models. No foreign keys cross schemas: existence is checked through the owning module, preserving independent migrations at the cost of physical cross-module referential integrity.
 
@@ -178,9 +221,13 @@ dotnet ef migrations has-pending-model-changes \
   --project src/Modules/Enrollments/Academy.Enrollments.Infrastructure \
   --configuration Release \
   --no-build
+dotnet ef migrations has-pending-model-changes \
+  --project src/Modules/Notifications/Academy.Notifications \
+  --configuration Release \
+  --no-build
 ```
 
-`/health` and `/alive` are intentionally exposed only in the Development environment in this lab. The integration suite verifies atomic reservation, duplicate rollback, concurrent last-seat competition, and exact POST/GET enrollment DTO equality.
+`/health` and `/alive` are intentionally exposed only in Development. The integration suite also verifies owned Notifications storage, eventual delivery, processed outbox state, timestamp fidelity, and idempotent redelivery against real PostgreSQL.
 
 The test suite contains domain and use-case unit tests, reusable architecture rules with module-specific tests, and closed-box Aspire integration tests against disposable PostgreSQL.
 
@@ -188,7 +235,8 @@ The test suite contains domain and use-case unit tests, reusable architecture ru
 
 - [Lab 01 guided tour](docs/guided-tours/01-walking-skeleton.md) — tag `v0.1.0`
 - [Lab 02 guided tour](docs/guided-tours/02-learners-second-module.md) — tag `v0.2.0`
-- [Lab 03 guided tour](docs/guided-tours/03-enrollments-acid.md)
+- [Lab 03 guided tour](docs/guided-tours/03-enrollments-acid.md) — tag `v0.3.0`
+- [Lab 04 guided tour](docs/guided-tours/04-notifications-outbox.md)
 - [Recorridos guiados en español](docs/es/guided-tours/)
 - [Architecture decision records](docs/adr/)
 
