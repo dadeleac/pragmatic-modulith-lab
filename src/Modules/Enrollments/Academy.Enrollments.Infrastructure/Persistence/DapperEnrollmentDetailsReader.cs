@@ -21,7 +21,9 @@ internal sealed class DapperEnrollmentDetailsReader(
             totals.total_count as "TotalCount"
         from (
             select count(*)::bigint as total_count
-            from enrollments.enrollments
+            from enrollments.enrollments as enrollment
+            inner join learners.learners as learner on learner.id = enrollment.learner_id
+            inner join courses.courses as course on course.id = enrollment.course_id
         ) as totals
         left join lateral (
             select
