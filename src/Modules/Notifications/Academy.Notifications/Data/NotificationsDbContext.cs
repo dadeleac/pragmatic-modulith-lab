@@ -7,6 +7,7 @@ public sealed class NotificationsDbContext(DbContextOptions<NotificationsDbConte
 {
     internal const string SchemaName = "notifications";
     internal const string MigrationsHistoryTableName = "__ef_migrations_history";
+    internal const string ConnectionStringName = "academy";
     internal const string SourceMessageUniqueIndexName = "ux_notifications_source_message_id";
     internal const string EnrollmentUniqueIndexName = "ux_notifications_enrollment_id";
 
