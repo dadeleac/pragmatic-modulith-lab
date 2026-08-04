@@ -4,6 +4,7 @@ using Academy.Enrollments.Application;
 using Academy.Enrollments.Application.DispatchEnrollmentNotifications;
 using Academy.Enrollments.Application.EnrollLearner;
 using Academy.Enrollments.Application.GetEnrollmentById;
+using Academy.Enrollments.Application.ListEnrollmentDetails;
 using Academy.Enrollments.Contracts;
 using Academy.Enrollments.Domain;
 using Academy.Enrollments.Infrastructure;
@@ -13,6 +14,15 @@ namespace Academy.ArchitectureTests;
 
 public sealed class EnrollmentsArchitectureTests
 {
+    private static readonly string[] EfReadModelTypeNames =
+    [
+        "EnrollmentReadDbContext",
+        "EnrollmentReadModel",
+        "LearnerReadModel",
+        "CourseReadModel",
+        "EfEnrollmentDetailsReader"
+    ];
+
     [Fact]
     public void Physical_layer_projects_have_only_the_allowed_references()
     {
@@ -66,7 +76,8 @@ public sealed class EnrollmentsArchitectureTests
             typeof(IEnrollLearnerPersistence),
             typeof(IGetEnrollmentByIdReader),
             typeof(IEnrollmentTransactionRunner),
-            typeof(IEnrollmentNotificationOutbox)
+            typeof(IEnrollmentNotificationOutbox),
+            typeof(IListEnrollmentDetailsReader)
         };
 
         var useCases = applicationAssembly.GetTypes()
@@ -89,6 +100,51 @@ public sealed class EnrollmentsArchitectureTests
                     StringComparison.Ordinal) == true);
             Assert.Contains(infrastructureTypes, port.IsAssignableFrom);
         });
+    }
+
+    [Fact]
+    public void Enrollment_details_reader_has_one_production_implementation_in_infrastructure()
+    {
+        var implementations = typeof(EnrollmentsInfrastructureServiceCollectionExtensions)
+            .Assembly
+            .GetTypes()
+            .Where(type => typeof(IListEnrollmentDetailsReader).IsAssignableFrom(type))
+            .Where(type => type is { IsInterface: false, IsAbstract: false })
+            .ToArray();
+
+        var implementation = Assert.Single(implementations);
+        Assert.StartsWith("Academy.Enrollments.Infrastructure.", implementation.Namespace);
+        Assert.Same(typeof(ListEnrollmentDetailsUseCase).Assembly, typeof(IListEnrollmentDetailsReader).Assembly);
+        Assert.DoesNotContain(
+            typeof(ListEnrollmentDetailsUseCase).Assembly.GetReferencedAssemblies(),
+            reference => reference.Name is "Microsoft.EntityFrameworkCore" or "Dapper" or "Npgsql");
+        Assert.DoesNotContain(
+            typeof(EnrollmentDetailsPage).Assembly.GetReferencedAssemblies(),
+            reference => reference.Name is "Microsoft.EntityFrameworkCore" or "Dapper" or "Npgsql");
+    }
+
+    [Fact]
+    public void Ef_read_model_is_internal_non_owning_and_has_no_tooling_factory_or_migrations()
+    {
+        var infrastructureAssembly = typeof(EnrollmentsInfrastructureServiceCollectionExtensions).Assembly;
+        var readModelTypes = EfReadModelTypeNames
+            .Select(name => infrastructureAssembly.GetType(
+                $"Academy.Enrollments.Infrastructure.Persistence.ReadModels.{name}"))
+            .ToArray();
+
+        Assert.DoesNotContain(readModelTypes, type => type is null);
+        Assert.All(readModelTypes, type => Assert.False(type!.IsPublic));
+        Assert.DoesNotContain(
+            readModelTypes,
+            type => type!.Name.EndsWith("Factory", StringComparison.Ordinal));
+
+        var migrationDirectory = PathFromRepository(
+            "src/Modules/Enrollments/Academy.Enrollments.Infrastructure/Persistence/Migrations");
+        Assert.DoesNotContain(
+            Directory.EnumerateFiles(migrationDirectory, "*.cs"),
+            file => File.ReadAllText(file).Contains(
+                "EnrollmentReadDbContext",
+                StringComparison.Ordinal));
     }
 
     [Fact]
