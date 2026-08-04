@@ -6,7 +6,7 @@ Run the executable proof with:
 
 ```bash
 dotnet test tests/Academy.Enrollments.UnitTests -- \
-  --filter-method '*Direct_delivery_failure_happens_after_the_enrollment_commits'
+  --filter-method Academy.Enrollments.UnitTests.Application.EnrollLearnerUseCaseTests.Direct_delivery_failure_happens_after_the_enrollment_commits
 ```
 
 The fake notification service fails after the transaction runner records its commit. The request therefore fails even though the enrollment was inserted and the course seat was consumed. A client retry then conflicts with the existing enrollment while the notification is still absent.

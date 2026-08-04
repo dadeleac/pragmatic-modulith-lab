@@ -52,10 +52,6 @@ namespace Academy.Notifications.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_notifications");
 
-                    b.HasIndex("EnrollmentId")
-                        .IsUnique()
-                        .HasDatabaseName("ux_notifications_enrollment_id");
-
                     b.HasIndex("SourceMessageId")
                         .IsUnique()
                         .HasDatabaseName("ux_notifications_source_message_id");

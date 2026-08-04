@@ -66,3 +66,10 @@ jobs:
           --project src/Modules/Enrollments/Academy.Enrollments.Infrastructure/Academy.Enrollments.Infrastructure.csproj
           --configuration Release
           --no-build
+
+      - name: Verify Notifications EF migration snapshot
+        run: >-
+          dotnet ef migrations has-pending-model-changes
+          --project src/Modules/Notifications/Academy.Notifications/Academy.Notifications.csproj
+          --configuration Release
+          --no-build

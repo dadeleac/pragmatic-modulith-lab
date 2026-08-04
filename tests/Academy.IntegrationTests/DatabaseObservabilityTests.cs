@@ -2,6 +2,7 @@ using Academy.Courses;
 using Academy.Database;
 using Academy.Enrollments;
 using Academy.Learners;
+using Academy.Notifications;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
@@ -26,13 +27,15 @@ public sealed class DatabaseObservabilityTests
         builder.AddCoursesModule(mvc);
         builder.AddLearnersModule(mvc);
         builder.AddEnrollmentsModule(mvc);
+        builder.AddNotificationsModule(mvc);
 
         using var host = builder.Build();
         var expectedChecks = new[]
         {
             "CoursesDbContext",
             "LearnersDbContext",
-            "EnrollmentsDbContext"
+            "EnrollmentsDbContext",
+            "NotificationsDbContext"
         };
         var registrations = host.Services
             .GetRequiredService<IOptions<HealthCheckServiceOptions>>()

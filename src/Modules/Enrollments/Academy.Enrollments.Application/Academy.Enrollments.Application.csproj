@@ -1,5 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../Academy.Enrollments.Contracts/Academy.Enrollments.Contracts.csproj" />
     <ProjectReference Include="../Academy.Enrollments.Domain/Academy.Enrollments.Domain.csproj" />
     <ProjectReference Include="../../Courses/Academy.Courses.Contracts/Academy.Courses.Contracts.csproj" />

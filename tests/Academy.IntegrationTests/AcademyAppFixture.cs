@@ -36,6 +36,10 @@ public sealed class AcademyAppFixture : IAsyncLifetime
             "enrollments-migrations",
             KnownResourceStates.Finished,
             timeout.Token);
+        await application.ResourceNotifications.WaitForResourceAsync(
+            "notifications-migrations",
+            KnownResourceStates.Finished,
+            timeout.Token);
         await application.ResourceNotifications.WaitForResourceHealthyAsync(
             "api",
             timeout.Token);

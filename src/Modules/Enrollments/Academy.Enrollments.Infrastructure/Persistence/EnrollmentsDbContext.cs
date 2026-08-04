@@ -10,8 +10,11 @@ internal sealed class EnrollmentsDbContext(DbContextOptions<EnrollmentsDbContext
     internal const string MigrationsHistoryTableName = "__ef_migrations_history";
     internal const string ConnectionStringName = "academy";
     internal const string LearnerCourseUniqueIndexName = "ux_enrollments_learner_id_course_id";
+    internal const string OutboxEnrollmentUniqueConstraintName = "uq_enrollment_notification_outbox_enrollment_id";
 
     internal DbSet<Enrollment> Enrollments => Set<Enrollment>();
+    internal DbSet<EnrollmentNotificationOutboxMessage> EnrollmentNotificationOutbox =>
+        Set<EnrollmentNotificationOutboxMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -43,6 +46,30 @@ internal sealed class EnrollmentsDbContext(DbContextOptions<EnrollmentsDbContext
             enrollment.HasIndex(entity => new { entity.LearnerId, entity.CourseId })
                 .IsUnique()
                 .HasDatabaseName(LearnerCourseUniqueIndexName);
+        });
+
+        modelBuilder.Entity<EnrollmentNotificationOutboxMessage>(message =>
+        {
+            message.ToTable("enrollment_notification_outbox", table =>
+                table.HasCheckConstraint("ck_enrollment_notification_outbox_attempt_count", "attempt_count >= 0"));
+            message.HasKey(entity => entity.MessageId)
+                .HasName("pk_enrollment_notification_outbox");
+            message.Property(entity => entity.MessageId).HasColumnName("message_id").ValueGeneratedNever();
+            message.Property(entity => entity.EnrollmentId).HasColumnName("enrollment_id").IsRequired();
+            message.Property(entity => entity.LearnerId).HasColumnName("learner_id").IsRequired();
+            message.Property(entity => entity.CourseId).HasColumnName("course_id").IsRequired();
+            message.Property(entity => entity.EnrolledAtUtc)
+                .HasColumnName("enrolled_at_utc").HasColumnType("timestamp with time zone").IsRequired();
+            message.Property(entity => entity.AttemptCount).HasColumnName("attempt_count").IsRequired();
+            message.Property(entity => entity.NextAttemptAtUtc)
+                .HasColumnName("next_attempt_at_utc").HasColumnType("timestamp with time zone").IsRequired();
+            message.Property(entity => entity.ProcessedAtUtc)
+                .HasColumnName("processed_at_utc").HasColumnType("timestamp with time zone");
+            message.Property(entity => entity.LastError).HasColumnName("last_error").HasMaxLength(256);
+            message.HasAlternateKey(entity => entity.EnrollmentId)
+                .HasName(OutboxEnrollmentUniqueConstraintName);
+            message.HasIndex(entity => new { entity.ProcessedAtUtc, entity.NextAttemptAtUtc })
+                .HasDatabaseName("ix_enrollment_notification_outbox_pending");
         });
     }
 }

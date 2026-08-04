@@ -23,7 +23,10 @@ public static class EnrollmentsInfrastructureServiceCollectionExtensions
             serviceProvider.GetRequiredService<Persistence.EfEnrollmentsPersistence>());
         builder.Services.AddScoped<Application.GetEnrollmentById.IGetEnrollmentByIdReader>(serviceProvider =>
             serviceProvider.GetRequiredService<Persistence.EfEnrollmentsPersistence>());
+        builder.Services.AddScoped<Application.DispatchEnrollmentNotifications.IEnrollmentNotificationOutbox>(serviceProvider =>
+            serviceProvider.GetRequiredService<Persistence.EfEnrollmentsPersistence>());
         builder.Services.AddScoped<Application.IEnrollmentTransactionRunner, EnrollmentTransactionRunner>();
+        builder.Services.AddHostedService<EnrollmentNotificationDispatcherService>();
         return builder;
     }
 }

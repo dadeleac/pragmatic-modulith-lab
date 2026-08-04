@@ -11,7 +11,6 @@ public sealed class EnrollLearnerUseCase(
     ICourseSeatReservations courseSeatReservations,
     IEnrollLearnerPersistence persistence,
     IEnrollmentTransactionRunner transactionRunner,
-    IEnrollmentNotifications enrollmentNotifications,
     TimeProvider timeProvider)
 {
     public async Task<EnrollmentDto> ExecuteAsync(
@@ -35,7 +34,7 @@ public sealed class EnrollLearnerUseCase(
             throw new EnrollmentApplicationValidationException(exception.Message);
         }
 
-        var result = await transactionRunner.ExecuteAsync(
+        return await transactionRunner.ExecuteAsync(
             async transactionCancellationToken =>
             {
                 if (!await learnerDirectory.ExistsAsync(
@@ -62,8 +61,16 @@ public sealed class EnrollLearnerUseCase(
                             $"Unsupported course seat reservation outcome: {reservation}.");
                 }
 
+                var notification = new EnrollmentNotificationMessage(
+                    Guid.CreateVersion7(enrollment.EnrolledAtUtc),
+                    enrollment.Id,
+                    enrollment.LearnerId,
+                    enrollment.CourseId,
+                    enrollment.EnrolledAtUtc);
+
                 if (!await persistence.TryAddAsync(
                         enrollment,
+                        notification,
                         transactionCancellationToken))
                 {
                     throw new DuplicateEnrollmentException(
@@ -71,22 +78,12 @@ public sealed class EnrollLearnerUseCase(
                         enrollment.CourseId);
                 }
 
-                var dto = new EnrollmentDto(
+                return new EnrollmentDto(
                     enrollment.Id,
                     enrollment.LearnerId,
                     enrollment.CourseId,
                     enrollment.EnrolledAtUtc);
-                var notification = new EnrollmentNotificationMessage(
-                    Guid.CreateVersion7(enrollment.EnrolledAtUtc),
-                    enrollment.Id,
-                    enrollment.LearnerId,
-                    enrollment.CourseId,
-                    enrollment.EnrolledAtUtc);
-                return (Enrollment: dto, Notification: notification);
             },
             cancellationToken);
-
-        await enrollmentNotifications.DeliverAsync(result.Notification, cancellationToken);
-        return result.Enrollment;
     }
 }
