@@ -20,7 +20,7 @@ Open the Aspire dashboard URL printed in the terminal. The resource graph now sh
 - `learners-migrations`;
 - `api`.
 
-Both migration resources wait for PostgreSQL and can finish independently. The API waits for both. This ordering makes the module-owned migration strategy visible without running migrations inside the web process.
+Both migration resources wait for PostgreSQL and can finish independently. The API waits for both. The web process never runs migrations.
 
 ## 2. Exercise two independent flows
 

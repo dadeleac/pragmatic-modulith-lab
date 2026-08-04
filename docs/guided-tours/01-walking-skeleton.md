@@ -25,7 +25,7 @@ Open the Aspire dashboard URL printed in the terminal. The resource graph should
 - `courses-migrations`;
 - `api`.
 
-Notice that the API waits for `courses-migrations`, and migrations wait for the database. Removing that ordering is a useful failure experiment.
+The API waits for `courses-migrations`, and the migration resource waits for the database.
 
 ## 2. Create the first data from Scalar
 
@@ -116,4 +116,4 @@ The relevant ArchUnitNET rule should fail. Revert the experiment afterwards.
 - Which concern belongs to HTTP middleware, and which really belongs around Application behavior?
 - Does a port describe a technological boundary or merely make mocking convenient?
 - What new failure modes appear when one use case has two DbContexts?
-- Which migration alternative can be tested only after that second context exists?
+- Which migration concerns only become visible after that second context exists?

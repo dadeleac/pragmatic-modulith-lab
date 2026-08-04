@@ -20,7 +20,7 @@ Abre la URL del dashboard de Aspire mostrada en la terminal. El grafo contiene a
 - `learners-migrations`;
 - `api`.
 
-Los dos recursos de migraciones esperan a PostgreSQL y pueden finalizar de forma independiente. La API espera a ambos. Así se ve la estrategia de migraciones propiedad de cada módulo sin ejecutarlas dentro del proceso web.
+Los dos recursos de migraciones esperan PostgreSQL y pueden finalizar de forma independiente. La API espera a ambos. El proceso web nunca ejecuta migraciones.
 
 ## 2. Ejecutar dos recorridos independientes
 

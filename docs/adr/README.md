@@ -8,5 +8,7 @@ ADRs capture the decision made by the current executable baseline. They are not 
 - [0004 — Let the first module own its DbContext and migrations](0004-module-owned-dbcontext-and-migrations.md)
 - [0005 — Introduce ports only at external boundaries](0005-ports-at-external-boundaries.md)
 - [0006 — Expose modules through Contracts and composition](0006-module-boundaries.md)
-- [0007 — Defer the multi-context migration decision](0007-defer-multi-context-migrations.md)
+- [0007 — Coordinate module writes with an explicit PostgreSQL transaction](0007-coordinate-module-writes-with-an-explicit-transaction.md)
 - [0008 — Reuse structural rules only in architecture tests](0008-test-only-architecture-rule-reuse.md)
+- [0009 — Keep storage and layering owned by each module](0009-keep-storage-and-layering-owned-by-each-module.md)
+- [0010 — Normalize persisted timestamps to PostgreSQL microseconds](0010-normalize-postgresql-timestamps-to-microseconds.md)
