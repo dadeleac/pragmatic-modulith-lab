@@ -32,6 +32,13 @@ dotnet user-secrets --project src/Academy.AppHost set Parameters:postgres-passwo
 dotnet run --project src/Academy.AppHost
 ```
 
+The dispatcher polls every five seconds by default. Override that Aspire setting when a different local cadence is useful:
+
+```bash
+dotnet run --project src/Academy.AppHost -- \
+  --NotificationDispatcherPollingInterval=00:00:02
+```
+
 The PostgreSQL password is an Aspire secret parameter. It is intentionally not stored in `appsettings.json`, source code, or the repository. Integration tests supply an ephemeral value. The local Aspire dashboard allows anonymous access, so it does not ask for a browser token. The API always uses `http://localhost:5065`; starting a second copy while that port is occupied fails explicitly.
 
 Open the Aspire dashboard URL printed in the terminal. It shows PostgreSQL, pgWeb, `courses-migrations`, `learners-migrations`, `enrollments-migrations`, `notifications-migrations`, and the API. Each migration resource waits for PostgreSQL; the API waits for all four before starting. Its root redirects to Scalar.
@@ -158,7 +165,7 @@ The baseline intentionally has no generic application pipeline; the transaction 
 | Courses | `CoursesDbContext` | `courses` | `courses.__ef_migrations_history` | `ux_courses_code` |
 | Learners | `LearnersDbContext` | `learners` | `learners.__ef_migrations_history` | `ux_learners_email` |
 | Enrollments | `EnrollmentsDbContext` | `enrollments` | `enrollments.__ef_migrations_history` | `ux_enrollments_learner_id_course_id` |
-| Notifications | `NotificationsDbContext` | `notifications` | `notifications.__ef_migrations_history` | `ux_notifications_source_message_id` |
+| Notifications | `NotificationsDbContext` | `notifications` | `notifications.__ef_migrations_history` | `ux_notifications_source_message_id`, `ux_notifications_enrollment_id` |
 
 Each module has its own Aspire EF migration resource and applies only its own migrations. The API never migrates or calls `EnsureCreated`.
 
@@ -180,7 +187,7 @@ flowchart LR
 | Include Notifications in the transaction | ACID | Coupling; does not cover external effects | Medium |
 | Typed outbox | 201 + eventual | Delay and controlled duplicates | High |
 
-The typed outbox is the selected Lab 04 trade-off, not a universal recommendation. It adds a table, dispatcher, retry state, idempotency, observability, and eventual-consistency tests. The current implementation intentionally omits dead letters, manual replay, retention, parallel dispatch, and optimized multi-replica coordination.
+The typed outbox is the selected Lab 04 trade-off, not a universal recommendation. It adds a table, dispatcher, retry state, idempotency, observability, eventual-consistency tests, and recurring database polling. The production interval defaults to five seconds and is configurable; integration alone uses 50 milliseconds. Retry attempts are unlimited and only their progressive delay is capped at five minutes. The current implementation intentionally omits dead letters, manual replay, retention, parallel dispatch, and optimized multi-replica coordination.
 
 The shared `Academy.Database` project contains only the scoped Npgsql connection and `DatabaseSession`. It does not contain domain abstractions, repositories, or module models. No foreign keys cross schemas: existence is checked through the owning module, preserving independent migrations at the cost of physical cross-module referential integrity.
 
@@ -228,7 +235,7 @@ The test suite contains domain and use-case unit tests, reusable architecture ru
 
 - [Lab 01 guided tour](docs/guided-tours/01-walking-skeleton.md) — tag `v0.1.0`
 - [Lab 02 guided tour](docs/guided-tours/02-learners-second-module.md) — tag `v0.2.0`
-- [Lab 03 guided tour](docs/guided-tours/03-enrollments-acid.md)
+- [Lab 03 guided tour](docs/guided-tours/03-enrollments-acid.md) — tag `v0.3.0`
 - [Lab 04 guided tour](docs/guided-tours/04-notifications-outbox.md)
 - [Recorridos guiados en español](docs/es/guided-tours/)
 - [Architecture decision records](docs/adr/)

@@ -32,6 +32,13 @@ dotnet user-secrets --project src/Academy.AppHost set Parameters:postgres-passwo
 dotnet run --project src/Academy.AppHost
 ```
 
+El dispatcher consulta cada cinco segundos por defecto. Puedes cambiar esa opción de Aspire cuando necesites otra cadencia local:
+
+```bash
+dotnet run --project src/Academy.AppHost -- \
+  --NotificationDispatcherPollingInterval=00:00:02
+```
+
 La contraseña de PostgreSQL es un parámetro secreto de Aspire y no se guarda en `appsettings.json`, el código ni el repositorio. Los tests de integración proporcionan un valor efímero. El dashboard local de Aspire permite acceso anónimo y no solicita el token del navegador. La API utiliza siempre `http://localhost:5065`; una segunda instancia falla si el puerto ya está ocupado.
 
 Abre la URL del dashboard de Aspire mostrada en la terminal. Encontrarás PostgreSQL, pgWeb, `courses-migrations`, `learners-migrations`, `enrollments-migrations`, `notifications-migrations` y la API. Cada migrador espera PostgreSQL y la API espera a los cuatro antes de arrancar.
@@ -128,7 +135,7 @@ No tiene una separación Domain/Application artificial ni un puerto de repositor
 | Courses | `CoursesDbContext` | `courses` | `courses.__ef_migrations_history` | `ux_courses_code` |
 | Learners | `LearnersDbContext` | `learners` | `learners.__ef_migrations_history` | `ux_learners_email` |
 | Enrollments | `EnrollmentsDbContext` | `enrollments` | `enrollments.__ef_migrations_history` | `ux_enrollments_learner_id_course_id` |
-| Notifications | `NotificationsDbContext` | `notifications` | `notifications.__ef_migrations_history` | `ux_notifications_source_message_id` |
+| Notifications | `NotificationsDbContext` | `notifications` | `notifications.__ef_migrations_history` | `ux_notifications_source_message_id`, `ux_notifications_enrollment_id` |
 
 Cada módulo tiene su propio recurso de migración EF de Aspire y aplica únicamente sus migraciones. La API no migra ni llama a `EnsureCreated`.
 
@@ -150,7 +157,7 @@ flowchart LR
 | Incluir Notifications en la transacción | ACID | Acoplamiento; no cubre efectos externos | Medio |
 | Outbox tipado | 201 + eventual | Retraso y duplicados controlados | Alto |
 
-El outbox tipado es el compromiso elegido para Lab 04, no una recomendación universal. Añade tabla, dispatcher, retries, idempotencia, observabilidad y pruebas de consistencia eventual. Se omiten deliberadamente dead letters, replay manual, retención, paralelismo y coordinación optimizada multiinstancia.
+El outbox tipado es el compromiso elegido para Lab 04, no una recomendación universal. Añade tabla, dispatcher, estado de retries, idempotencia, observabilidad, pruebas de consistencia eventual y polling recurrente sobre la base de datos. El intervalo normal es configurable y vale cinco segundos por defecto; solo integración usa 50 milisegundos. Los intentos son ilimitados y únicamente el retraso progresivo queda acotado a cinco minutos. Se omiten deliberadamente dead letters, replay manual, retención, paralelismo y coordinación optimizada multiinstancia.
 
 `Academy.Database` contiene únicamente la conexión Npgsql scoped y `DatabaseSession`. No contiene abstracciones de dominio, repositorios ni modelos de módulos. No hay foreign keys entre esquemas: la existencia se comprueba mediante el módulo propietario, preservando migraciones independientes a cambio de renunciar a integridad referencial física entre módulos.
 
@@ -180,7 +187,7 @@ dotnet ef migrations has-pending-model-changes \
 
 - [Recorrido de Lab 01](docs/es/guided-tours/01-walking-skeleton.md) — tag `v0.1.0`
 - [Recorrido de Lab 02](docs/es/guided-tours/02-learners-second-module.md) — tag `v0.2.0`
-- [Recorrido de Lab 03](docs/es/guided-tours/03-enrollments-acid.md)
+- [Recorrido de Lab 03](docs/es/guided-tours/03-enrollments-acid.md) — tag `v0.3.0`
 - [Recorrido de Lab 04](docs/es/guided-tours/04-notifications-outbox.md)
 - [Guided tours in English](docs/guided-tours/)
 - [Architecture decision records](docs/adr/)
