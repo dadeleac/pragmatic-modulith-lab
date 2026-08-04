@@ -6,6 +6,8 @@ An executable .NET 10 architecture lab for exploring modular-monolith trade-offs
 
 > This repository is a learning environment, not a production template. Its purpose is to make architectural choices visible, executable, testable, and open to criticism.
 
+> **Experimental branch:** this checkout uses Dapper only for the informational enrollment list. EF Core still owns every write path. The selected baseline remains `lab/05-cross-schema-reads`; this branch is preserved for comparison and is not intended to merge into `main`.
+
 ## Current baseline: Lab 05 — EF versus Dapper cross-schema reads
 
 The fictional **Academy** application now contains four autonomous modules:

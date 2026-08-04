@@ -14,15 +14,6 @@ namespace Academy.ArchitectureTests;
 
 public sealed class EnrollmentsArchitectureTests
 {
-    private static readonly string[] EfReadModelTypeNames =
-    [
-        "EnrollmentReadDbContext",
-        "EnrollmentReadModel",
-        "LearnerReadModel",
-        "CourseReadModel",
-        "EfEnrollmentDetailsReader"
-    ];
-
     [Fact]
     public void Physical_layer_projects_have_only_the_allowed_references()
     {
@@ -121,30 +112,6 @@ public sealed class EnrollmentsArchitectureTests
         Assert.DoesNotContain(
             typeof(EnrollmentDetailsPage).Assembly.GetReferencedAssemblies(),
             reference => reference.Name is "Microsoft.EntityFrameworkCore" or "Dapper" or "Npgsql");
-    }
-
-    [Fact]
-    public void Ef_read_model_is_internal_non_owning_and_has_no_tooling_factory_or_migrations()
-    {
-        var infrastructureAssembly = typeof(EnrollmentsInfrastructureServiceCollectionExtensions).Assembly;
-        var readModelTypes = EfReadModelTypeNames
-            .Select(name => infrastructureAssembly.GetType(
-                $"Academy.Enrollments.Infrastructure.Persistence.ReadModels.{name}"))
-            .ToArray();
-
-        Assert.DoesNotContain(readModelTypes, type => type is null);
-        Assert.All(readModelTypes, type => Assert.False(type!.IsPublic));
-        Assert.DoesNotContain(
-            readModelTypes,
-            type => type!.Name.EndsWith("Factory", StringComparison.Ordinal));
-
-        var migrationDirectory = PathFromRepository(
-            "src/Modules/Enrollments/Academy.Enrollments.Infrastructure/Persistence/Migrations");
-        Assert.DoesNotContain(
-            Directory.EnumerateFiles(migrationDirectory, "*.cs"),
-            file => File.ReadAllText(file).Contains(
-                "EnrollmentReadDbContext",
-                StringComparison.Ordinal));
     }
 
     [Fact]

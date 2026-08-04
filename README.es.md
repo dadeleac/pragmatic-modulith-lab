@@ -6,6 +6,8 @@ Laboratorio ejecutable en .NET 10 para explorar las decisiones y costes de un mo
 
 > Este repositorio es un entorno de aprendizaje, no una plantilla de producción. Su objetivo es que las decisiones arquitectónicas se puedan navegar, ejecutar, medir y discutir.
 
+> **Rama experimental:** este checkout usa Dapper únicamente para el listado informativo de matrículas. EF Core sigue siendo propietario de todas las escrituras. La baseline seleccionada continúa en `lab/05-cross-schema-reads`; esta rama se conserva para comparar y no está destinada a mergearse en `main`.
+
 ## Estado actual: Lab 05 — lecturas cross-schema con EF y Dapper
 
 La aplicación ficticia **Academy** contiene cuatro módulos autónomos:
