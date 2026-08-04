@@ -20,8 +20,11 @@ public sealed class EnrollmentsController(
     [ProducesResponseType<EnrollmentDetailsPage>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     public Task<EnrollmentDetailsPage> List(
-        [FromQuery, Range(1, int.MaxValue)] int page = ListEnrollmentDetailsQuery.DefaultPage,
-        [FromQuery, Range(1, ListEnrollmentDetailsQuery.MaximumPageSize)] int pageSize =
+        [FromQuery, Range(ListEnrollmentDetailsQuery.MinimumPage, int.MaxValue)] int page =
+            ListEnrollmentDetailsQuery.DefaultPage,
+        [FromQuery, Range(
+            ListEnrollmentDetailsQuery.MinimumPageSize,
+            ListEnrollmentDetailsQuery.MaximumPageSize)] int pageSize =
             ListEnrollmentDetailsQuery.DefaultPageSize,
         CancellationToken cancellationToken = default) =>
         listEnrollmentDetails.ExecuteAsync(

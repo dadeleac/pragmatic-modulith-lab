@@ -208,7 +208,7 @@ dotnet ef migrations has-pending-model-changes \
 - [Recorrido de Lab 02](docs/es/guided-tours/02-learners-second-module.md) — tag `v0.2.0`
 - [Recorrido de Lab 03](docs/es/guided-tours/03-enrollments-acid.md) — tag `v0.3.0`
 - [Recorrido de Lab 04](docs/es/guided-tours/04-notifications-outbox.md) — tag `v0.4.0`
-- [Recorrido de Lab 05](docs/es/guided-tours/05-ef-vs-dapper-cross-schema-reads.md)
+- [Recorrido de Lab 05](docs/es/guided-tours/05-ef-vs-dapper-cross-schema-reads.md) — tag `v0.5.0`
 - [Guided tours in English](docs/guided-tours/)
 - [Architecture decision records](docs/adr/)
 

@@ -1,6 +1,6 @@
 # Lab 05 guided tour — EF Core versus Dapper cross-schema reads
 
-Lab 05 adds `GET /api/enrollments?page=1&pageSize=20`, an Enrollments-owned informational projection across `enrollments`, `learners`, and `courses`. The release baseline is the EF implementation on `lab/05-cross-schema-reads`; the same contract and tests use Dapper on `experiment/05-dapper-cross-schema-reads`. Lab 04 remains available at tag `v0.4.0`.
+Lab 05 adds `GET /api/enrollments?page=1&pageSize=20`, an Enrollments-owned informational projection across `enrollments`, `learners`, and `courses`. The release baseline is the EF implementation on `lab/05-cross-schema-reads`; the same contract and behavioral integration tests use Dapper on `experiment/05-dapper-cross-schema-reads`. Lab 04 remains available at tag `v0.4.0`.
 
 ## The boundary being tested
 
@@ -22,7 +22,7 @@ The owner context adds `ix_enrollments_enrolled_at_utc_id` for deterministic `En
 
 ## Compare Dapper
 
-Switch to `experiment/05-dapper-cross-schema-reads`, repeat the same requests, and inspect the trace again. Only this informational reader changes. EF still owns every write path; Dapper opens a connection from the existing `NpgsqlDataSource` and executes one parameterized statement whose CTE and lateral join preserve `TotalCount` even for an empty page.
+Switch to `experiment/05-dapper-cross-schema-reads`, repeat the same requests, and inspect the trace again. Only this informational reader changes. EF still owns every write path; Dapper opens a connection from the existing `NpgsqlDataSource` and executes one parameterized statement whose derived totals table and lateral join preserve `TotalCount` even for an empty page.
 
 | Aspect | EF read DbContext | Dapper |
 |---|---|---|

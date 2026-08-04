@@ -106,6 +106,46 @@ public sealed class EnrollmentDetailsApiTests(AcademyAppFixture fixture)
             TestContext.Current.CancellationToken))!);
     }
 
+    [Fact]
+    public async Task List_excludes_an_orphaned_enrollment_from_items_and_total()
+    {
+        var before = await fixture.ApiClient.GetFromJsonAsync<EnrollmentDetailsPage>(
+            "/api/enrollments?page=1&pageSize=1",
+            TestContext.Current.CancellationToken);
+        Assert.NotNull(before);
+
+        var orphanId = Guid.CreateVersion7();
+        await using var connection = new Npgsql.NpgsqlConnection(fixture.DatabaseConnectionString);
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var insert = connection.CreateCommand();
+        insert.CommandText = """
+            insert into enrollments.enrollments (id, learner_id, course_id, enrolled_at_utc)
+            values (@id, @learnerId, @courseId, @enrolledAtUtc);
+            """;
+        insert.Parameters.AddWithValue("id", orphanId);
+        insert.Parameters.AddWithValue("learnerId", Guid.CreateVersion7());
+        insert.Parameters.AddWithValue("courseId", Guid.CreateVersion7());
+        insert.Parameters.AddWithValue("enrolledAtUtc", DateTimeOffset.UtcNow);
+        await insert.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+
+        try
+        {
+            var pages = await ReadAllPagesAsync(pageSize: 7);
+
+            Assert.Equal(before.TotalCount, pages[0].TotalCount);
+            Assert.DoesNotContain(
+                pages.SelectMany(page => page.Items),
+                item => item.Id == orphanId);
+        }
+        finally
+        {
+            await using var delete = connection.CreateCommand();
+            delete.CommandText = "delete from enrollments.enrollments where id = @id;";
+            delete.Parameters.AddWithValue("id", orphanId);
+            await delete.ExecuteNonQueryAsync(CancellationToken.None);
+        }
+    }
+
     private async Task<LearnerDto> CreateLearnerAsync(string marker)
     {
         var response = await fixture.ApiClient.PostAsJsonAsync(

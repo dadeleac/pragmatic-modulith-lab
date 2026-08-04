@@ -253,7 +253,7 @@ The test suite contains domain and use-case unit tests, reusable architecture ru
 - [Lab 02 guided tour](docs/guided-tours/02-learners-second-module.md) — tag `v0.2.0`
 - [Lab 03 guided tour](docs/guided-tours/03-enrollments-acid.md) — tag `v0.3.0`
 - [Lab 04 guided tour](docs/guided-tours/04-notifications-outbox.md) — tag `v0.4.0`
-- [Lab 05 guided tour](docs/guided-tours/05-ef-vs-dapper-cross-schema-reads.md)
+- [Lab 05 guided tour](docs/guided-tours/05-ef-vs-dapper-cross-schema-reads.md) — tag `v0.5.0`
 - [Recorridos guiados en español](docs/es/guided-tours/)
 - [Architecture decision records](docs/adr/)
 

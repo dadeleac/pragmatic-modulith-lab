@@ -1,6 +1,6 @@
 # Recorrido de Lab 05 — lecturas cross-schema con EF Core y Dapper
 
-Lab 05 añade `GET /api/enrollments?page=1&pageSize=20`, una proyección informativa propiedad de Enrollments sobre los esquemas `enrollments`, `learners` y `courses`. La baseline usa EF en `lab/05-cross-schema-reads`; el mismo contrato y las mismas pruebas usan Dapper en `experiment/05-dapper-cross-schema-reads`. Lab 04 queda congelado en el tag `v0.4.0`.
+Lab 05 añade `GET /api/enrollments?page=1&pageSize=20`, una proyección informativa propiedad de Enrollments sobre los esquemas `enrollments`, `learners` y `courses`. La baseline usa EF en `lab/05-cross-schema-reads`; el mismo contrato y las mismas pruebas de integración de comportamiento usan Dapper en `experiment/05-dapper-cross-schema-reads`. Lab 04 queda congelado en el tag `v0.4.0`.
 
 ## La frontera
 
@@ -22,7 +22,7 @@ El contexto propietario añade `ix_enrollments_enrolled_at_utc_id` para paginar 
 
 ## Comparar Dapper
 
-Cambia a `experiment/05-dapper-cross-schema-reads`, repite el recorrido y observa una única sentencia. Solo cambia este reader informativo: EF continúa en todas las escrituras. Dapper usa el `NpgsqlDataSource` existente y una consulta parametrizada con CTE y lateral join para conservar `TotalCount` incluso con una página vacía.
+Cambia a `experiment/05-dapper-cross-schema-reads`, repite el recorrido y observa una única sentencia. Solo cambia este reader informativo: EF continúa en todas las escrituras. Dapper usa el `NpgsqlDataSource` existente y una consulta parametrizada con tabla derivada para el total y lateral join para conservar `TotalCount` incluso con una página vacía.
 
 | Aspecto | EF read DbContext | Dapper |
 |---|---|---|

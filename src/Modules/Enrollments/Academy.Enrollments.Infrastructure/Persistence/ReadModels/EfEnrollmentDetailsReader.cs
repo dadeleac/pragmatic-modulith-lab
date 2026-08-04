@@ -12,25 +12,38 @@ internal sealed class EfEnrollmentDetailsReader(
         int pageSize,
         CancellationToken cancellationToken)
     {
-        var totalCount = await dbContext.Enrollments.LongCountAsync(cancellationToken);
-        var offset = checked((page - 1) * pageSize);
-
-        var items = await (
+        var joinedQuery =
             from enrollment in dbContext.Enrollments
             join learner in dbContext.Learners on enrollment.LearnerId equals learner.Id
             join course in dbContext.Courses on enrollment.CourseId equals course.Id
-            orderby enrollment.EnrolledAtUtc descending, enrollment.Id descending
-            select new EnrollmentDetailsDto(
+            select new
+            {
                 enrollment.Id,
                 enrollment.EnrolledAtUtc,
                 enrollment.LearnerId,
-                learner.Email,
-                learner.Name,
+                LearnerEmail = learner.Email,
+                LearnerName = learner.Name,
                 enrollment.CourseId,
-                course.Code,
-                course.Title))
+                CourseCode = course.Code,
+                CourseTitle = course.Title
+            };
+
+        var totalCount = await joinedQuery.LongCountAsync(cancellationToken);
+        var offset = checked((page - 1) * pageSize);
+        var items = await joinedQuery
+            .OrderByDescending(details => details.EnrolledAtUtc)
+            .ThenByDescending(details => details.Id)
             .Skip(offset)
             .Take(pageSize)
+            .Select(details => new EnrollmentDetailsDto(
+                details.Id,
+                details.EnrolledAtUtc,
+                details.LearnerId,
+                details.LearnerEmail,
+                details.LearnerName,
+                details.CourseId,
+                details.CourseCode,
+                details.CourseTitle))
             .ToListAsync(cancellationToken);
 
         return new EnrollmentDetailsPage(items, page, pageSize, totalCount);

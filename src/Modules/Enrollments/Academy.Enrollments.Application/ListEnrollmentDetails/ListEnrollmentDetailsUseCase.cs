@@ -11,20 +11,23 @@ public sealed class ListEnrollmentDetailsUseCase(
     {
         ArgumentNullException.ThrowIfNull(query);
 
-        if (query.Page < 1)
-        {
-            throw new EnrollmentApplicationValidationException("Page must be at least 1.");
-        }
-
-        if (query.PageSize is < 1 or > ListEnrollmentDetailsQuery.MaximumPageSize)
+        if (query.Page < ListEnrollmentDetailsQuery.MinimumPage)
         {
             throw new EnrollmentApplicationValidationException(
-                $"Page size must be between 1 and {ListEnrollmentDetailsQuery.MaximumPageSize}.");
+                $"Page must be at least {ListEnrollmentDetailsQuery.MinimumPage}.");
+        }
+
+        if (query.PageSize is < ListEnrollmentDetailsQuery.MinimumPageSize
+            or > ListEnrollmentDetailsQuery.MaximumPageSize)
+        {
+            throw new EnrollmentApplicationValidationException(
+                $"Page size must be between {ListEnrollmentDetailsQuery.MinimumPageSize} "
+                + $"and {ListEnrollmentDetailsQuery.MaximumPageSize}.");
         }
 
         try
         {
-            _ = checked((query.Page - 1) * query.PageSize);
+            _ = checked((query.Page - ListEnrollmentDetailsQuery.MinimumPage) * query.PageSize);
         }
         catch (OverflowException exception)
         {

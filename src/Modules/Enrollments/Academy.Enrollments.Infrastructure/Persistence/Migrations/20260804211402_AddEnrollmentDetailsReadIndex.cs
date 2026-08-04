@@ -17,7 +17,7 @@ public partial class AddEnrollmentDetailsReadIndex : Migration
             name: "ix_enrollments_enrolled_at_utc_id",
             schema: "enrollments",
             table: "enrollments",
-        columns: EnrollmentDetailsReadColumns);
+            columns: EnrollmentDetailsReadColumns);
     }
 
     /// <inheritdoc />
