@@ -1,6 +1,17 @@
 namespace Academy.Enrollments.Application;
 
-public sealed class EnrollmentApplicationValidationException(string message) : Exception(message);
+public sealed class EnrollmentApplicationValidationException : Exception
+{
+    public EnrollmentApplicationValidationException(string message)
+        : base(message)
+    {
+    }
+
+    public EnrollmentApplicationValidationException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}
 
 public sealed class EnrollmentLearnerNotFoundException(Guid learnerId)
     : Exception($"Learner '{learnerId}' was not found.");

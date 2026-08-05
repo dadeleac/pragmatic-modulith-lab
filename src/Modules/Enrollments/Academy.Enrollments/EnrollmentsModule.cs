@@ -2,6 +2,7 @@ using Academy.Enrollments.Application;
 using Academy.Enrollments.Application.DispatchEnrollmentNotifications;
 using Academy.Enrollments.Application.EnrollLearner;
 using Academy.Enrollments.Application.GetEnrollmentById;
+using Academy.Enrollments.Application.ListEnrollmentDetails;
 using Academy.Enrollments.Infrastructure;
 using Academy.Enrollments.Presentation;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,6 +21,7 @@ public static class EnrollmentsModule
         builder.AddEnrollmentsInfrastructure();
         builder.Services.AddScoped<EnrollLearnerUseCase>();
         builder.Services.AddScoped<GetEnrollmentByIdUseCase>();
+        builder.Services.AddScoped<ListEnrollmentDetailsUseCase>();
         builder.Services.AddScoped<DispatchEnrollmentNotificationsUseCase>();
         builder.Services.AddExceptionHandler<EnrollmentsExceptionHandler>();
 

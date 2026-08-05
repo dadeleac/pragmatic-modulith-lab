@@ -50,6 +50,7 @@ jobs:
         run: >-
           dotnet ef migrations has-pending-model-changes
           --project src/Modules/Courses/Academy.Courses/Academy.Courses.csproj
+          --context Academy.Courses.Infrastructure.Persistence.CoursesDbContext
           --configuration Release
           --no-build
 
@@ -57,6 +58,7 @@ jobs:
         run: >-
           dotnet ef migrations has-pending-model-changes
           --project src/Modules/Learners/Academy.Learners/Academy.Learners.csproj
+          --context Academy.Learners.Infrastructure.Persistence.LearnersDbContext
           --configuration Release
           --no-build
 
@@ -64,6 +66,7 @@ jobs:
         run: >-
           dotnet ef migrations has-pending-model-changes
           --project src/Modules/Enrollments/Academy.Enrollments.Infrastructure/Academy.Enrollments.Infrastructure.csproj
+          --context Academy.Enrollments.Infrastructure.Persistence.EnrollmentsDbContext
           --configuration Release
           --no-build
 
@@ -71,5 +74,6 @@ jobs:
         run: >-
           dotnet ef migrations has-pending-model-changes
           --project src/Modules/Notifications/Academy.Notifications/Academy.Notifications.csproj
+          --context Academy.Notifications.Data.NotificationsDbContext
           --configuration Release
           --no-build

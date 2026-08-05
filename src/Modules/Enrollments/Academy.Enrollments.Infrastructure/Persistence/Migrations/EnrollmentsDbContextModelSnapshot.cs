@@ -44,6 +44,9 @@ namespace Academy.Enrollments.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_enrollments");
 
+                    b.HasIndex("EnrolledAtUtc", "Id")
+                        .HasDatabaseName("ix_enrollments_enrolled_at_utc_id");
+
                     b.HasIndex("LearnerId", "CourseId")
                         .IsUnique()
                         .HasDatabaseName("ux_enrollments_learner_id_course_id");

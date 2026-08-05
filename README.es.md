@@ -6,7 +6,7 @@ Laboratorio ejecutable en .NET 10 para explorar las decisiones y costes de un mo
 
 > Este repositorio es un entorno de aprendizaje, no una plantilla de producción. Su objetivo es que las decisiones arquitectónicas se puedan navegar, ejecutar, medir y discutir.
 
-## Estado actual: Lab 04 — efectos post-commit fiables
+## Estado actual: Lab 05 — lecturas cross-schema con EF y Dapper
 
 La aplicación ficticia **Academy** contiene cuatro módulos autónomos:
 
@@ -16,6 +16,8 @@ La aplicación ficticia **Academy** contiene cuatro módulos autónomos:
 - **Notifications**, introducido en `v0.4.0`, registra eventualmente una notificación interna.
 
 `EnrollLearner` reserva una plaza, inserta Enrollment y crea un mensaje outbox tipado de forma atómica. `201 Created` depende solo de esa transacción de negocio. Un dispatcher en segundo plano llama después a Notifications mediante Contracts; un fallo de entrega nunca revierte una matrícula confirmada.
+
+`GET /api/enrollments` devuelve ahora una proyección paginada y determinista enriquecida desde Learners y Courses. La baseline utiliza un contexto EF Core interno de solo lectura; `experiment/05-dapper-cross-schema-reads` conserva el comportamiento con una sentencia Dapper.
 
 Courses, Learners y Enrollments utilizan Clean Architecture pragmática; Notifications compara deliberadamente una estructura n-capas menor. No hay mediator, broker, event bus genérico, framework de outbox, repositorio genérico, Unit of Work propio ni `Common`/`BuildingBlocks` de producción.
 
@@ -82,6 +84,8 @@ Content-Type: application/json
 
 Devuelve `201 Created`, el DTO y `Location` sin esperar a Notifications. Consulta `GET /api/notifications/enrollments/<enrollment-id>` hasta que cambie de `404` a `200`. El [recorrido de Lab 04](docs/es/guided-tours/04-notifications-outbox.md) incluye el flujo completo, la inspección del almacenamiento, la prueba de idempotencia y la comparación con `experiment/04-direct-post-commit`.
 
+Consulta las matrículas enriquecidas con `GET /api/enrollments?page=1&pageSize=20`. El [recorrido de Lab 05](docs/es/guided-tours/05-ef-vs-dapper-cross-schema-reads.md) muestra en los traces las dos consultas EF y la sentencia única del experimento Dapper.
+
 ## Diseño
 
 La API compone cuatro módulos independientes. Cada uno posee Contracts, esquema PostgreSQL e historial de migraciones. Enrollments consume únicamente Courses.Contracts, Learners.Contracts y Notifications.Contracts.
@@ -104,6 +108,8 @@ flowchart LR
     Courses --> CoursesSchema["esquema courses"]
     Learners --> LearnersSchema["esquema learners"]
     Enrollments --> EnrollmentsSchema["esquema enrollments"]
+    Enrollments -. "proyección informativa" .-> CoursesSchema
+    Enrollments -. "proyección informativa" .-> LearnersSchema
     Notifications --> NotificationsSchema["esquema notifications"]
 ```
 
@@ -134,7 +140,7 @@ No tiene una separación Domain/Application artificial ni un puerto de repositor
 |---|---|---|---|---|
 | Courses | `CoursesDbContext` | `courses` | `courses.__ef_migrations_history` | `ux_courses_code` |
 | Learners | `LearnersDbContext` | `learners` | `learners.__ef_migrations_history` | `ux_learners_email` |
-| Enrollments | `EnrollmentsDbContext` | `enrollments` | `enrollments.__ef_migrations_history` | `ux_enrollments_learner_id_course_id` |
+| Enrollments | `EnrollmentsDbContext` | `enrollments` | `enrollments.__ef_migrations_history` | `ux_enrollments_learner_id_course_id`; índice de lectura `ix_enrollments_enrolled_at_utc_id` |
 | Notifications | `NotificationsDbContext` | `notifications` | `notifications.__ef_migrations_history` | `ux_notifications_source_message_id`, `ux_notifications_enrollment_id` |
 
 Cada módulo tiene su propio recurso de migración EF de Aspire y aplica únicamente sus migraciones. La API no migra ni llama a `EnsureCreated`.
@@ -167,7 +173,7 @@ Para ejecutar `dotnet ef` directamente, define `ACADEMY_DESIGNTIME_CONNECTION` c
 
 Learners trata el email como identidad natural del sistema: acepta una única dirección sintácticamente válida, la recorta, la normaliza a minúsculas y limita su longitud a 254 caracteres. El índice único nombrado de PostgreSQL protege la concurrencia. Esta es una regla práctica del laboratorio, no un validador universal de RFC ni de entregabilidad.
 
-Los listados ejecutan deliberadamente dos consultas sin tracking: una para el total y otra para la proyección. Con escrituras concurrentes pueden observar momentos distintos; esa es la semántica actual de estas consultas.
+Las lecturas puramente informativas pueden consultar varios esquemas dentro del adaptador Infrastructure propietario. Si una lectura condiciona una escritura o protege una invariante, debe usar el contrato público propietario y preferiblemente una capacidad atómica. El reader EF ejecuta dos sentencias sin tracking y total e items pueden observar momentos distintos. `ExcludeFromMigrations` evita ownership, no drift; el contexto específico no debe convertirse en global. Las vistas PostgreSQL quedan aplazadas hasta que exista presión por SQL repetido, contrato de base de datos o despliegue.
 
 ## Verificación
 
@@ -178,7 +184,20 @@ dotnet format Academy.slnx --verify-no-changes --no-restore
 dotnet build Academy.slnx -c Release --no-restore
 dotnet test Academy.slnx -c Release --no-build
 dotnet ef migrations has-pending-model-changes \
-  --project src/Modules/Notifications/Academy.Notifications \
+  --project src/Modules/Courses/Academy.Courses/Academy.Courses.csproj \
+  --context Academy.Courses.Infrastructure.Persistence.CoursesDbContext \
+  --configuration Release --no-build
+dotnet ef migrations has-pending-model-changes \
+  --project src/Modules/Learners/Academy.Learners/Academy.Learners.csproj \
+  --context Academy.Learners.Infrastructure.Persistence.LearnersDbContext \
+  --configuration Release --no-build
+dotnet ef migrations has-pending-model-changes \
+  --project src/Modules/Enrollments/Academy.Enrollments.Infrastructure/Academy.Enrollments.Infrastructure.csproj \
+  --context Academy.Enrollments.Infrastructure.Persistence.EnrollmentsDbContext \
+  --configuration Release --no-build
+dotnet ef migrations has-pending-model-changes \
+  --project src/Modules/Notifications/Academy.Notifications/Academy.Notifications.csproj \
+  --context Academy.Notifications.Data.NotificationsDbContext \
   --configuration Release \
   --no-build
 ```
@@ -188,9 +207,20 @@ dotnet ef migrations has-pending-model-changes \
 - [Recorrido de Lab 01](docs/es/guided-tours/01-walking-skeleton.md) — tag `v0.1.0`
 - [Recorrido de Lab 02](docs/es/guided-tours/02-learners-second-module.md) — tag `v0.2.0`
 - [Recorrido de Lab 03](docs/es/guided-tours/03-enrollments-acid.md) — tag `v0.3.0`
-- [Recorrido de Lab 04](docs/es/guided-tours/04-notifications-outbox.md)
+- [Recorrido de Lab 04](docs/es/guided-tours/04-notifications-outbox.md) — tag `v0.4.0`
+- [Recorrido de Lab 05](docs/es/guided-tours/05-ef-vs-dapper-cross-schema-reads.md) — tag `v0.5.0`
 - [Guided tours in English](docs/guided-tours/)
 - [Architecture decision records](docs/adr/)
+
+## Roadmap
+
+| Release | Experimento |
+|---|---|
+| `v0.1.0` | Esqueleto ejecutable de Courses |
+| `v0.2.0` | Learners como segundo módulo autónomo |
+| `v0.3.0` | Enrollments, capas físicas y escrituras intermodulares |
+| `v0.4.0` | Notifications y efectos post-commit |
+| `v0.5.0` | Read models cross-schema y alternativas EF/Dapper |
 
 ## Licencia
 

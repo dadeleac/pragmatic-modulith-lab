@@ -31,11 +31,10 @@ public sealed class CoursesApiTests(AcademyAppFixture fixture)
             TestContext.Current.CancellationToken);
         Assert.Equal(created, loaded);
 
-        var page = await fixture.ApiClient.GetFromJsonAsync<CoursePage>(
-            "/api/courses?page=1&pageSize=20",
-            TestContext.Current.CancellationToken);
-        Assert.NotNull(page);
-        Assert.Contains(page.Items, course => course.Id == created.Id);
+        var pages = await ReadAllCoursePagesAsync();
+        Assert.Contains(
+            pages.SelectMany(page => page.Items),
+            course => course.Id == created.Id);
     }
 
     [Fact]
@@ -105,16 +104,13 @@ public sealed class CoursesApiTests(AcademyAppFixture fixture)
             response.EnsureSuccessStatusCode();
         }
 
-        var page = await fixture.ApiClient.GetFromJsonAsync<CoursePage>(
-            "/api/courses?page=1&pageSize=100",
-            TestContext.Current.CancellationToken);
+        var pages = await ReadAllCoursePagesAsync();
+        Assert.Equal(1, pages[0].Page);
+        Assert.Equal(20, pages[0].PageSize);
+        Assert.True(pages[0].TotalCount >= codes.Length);
 
-        Assert.NotNull(page);
-        Assert.Equal(1, page.Page);
-        Assert.Equal(100, page.PageSize);
-        Assert.True(page.TotalCount >= codes.Length);
-
-        var returnedCodes = page.Items
+        var returnedCodes = pages
+            .SelectMany(page => page.Items)
             .Where(course => course.Code.StartsWith($"ORD-{suffix}-", StringComparison.Ordinal))
             .Select(course => course.Code)
             .ToArray();
@@ -261,6 +257,24 @@ public sealed class CoursesApiTests(AcademyAppFixture fixture)
 
     private static string UniqueCode(string prefix) =>
         $"{prefix}-{Guid.NewGuid():N}"[..12].ToUpperInvariant();
+
+    private async Task<IReadOnlyList<CoursePage>> ReadAllCoursePagesAsync()
+    {
+        const int pageSize = 20;
+        var pages = new List<CoursePage>();
+        for (var pageNumber = 1; ; pageNumber++)
+        {
+            var page = await fixture.ApiClient.GetFromJsonAsync<CoursePage>(
+                $"/api/courses?page={pageNumber}&pageSize={pageSize}",
+                TestContext.Current.CancellationToken);
+            Assert.NotNull(page);
+            pages.Add(page);
+            if ((long)pageNumber * pageSize >= page.TotalCount)
+            {
+                return pages;
+            }
+        }
+    }
 
     private static async Task AssertProblemAsync(
         HttpResponseMessage response,
